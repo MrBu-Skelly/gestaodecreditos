@@ -736,10 +736,12 @@ export const TRILHAS_PRECATORIO: DefSubdivisao[] = [
             // A PRECPAGO NA REMESSA (30/11/2026, pedido do dono): "no mesmo estilo
             // da PJus e da Domus". O card passa a seguir para Em precificação só
             // com os QUATRO checks feitos — BTG, PJus, Domus e PrecPago —, com
-            // qualquer desfecho de cada um. Sem o link da plataforma por ora.
+            // qualquer desfecho de cada um. O link da plataforma chegou no mesmo
+            // dia, depois do primeiro commit.
             {
               fundo: 'PrecPago',
               artigo: 'a',
+              plataforma: 'https://precpago.tec.br/app',
               atos: [
                 { etiqueta: 'Enviado PrecPago', nota: 'Crédito enviado à PrecPago.' },
                 { etiqueta: 'Reprovado PrecPago', nota: 'Crédito reprovado pela PrecPago.', reprova: true },
