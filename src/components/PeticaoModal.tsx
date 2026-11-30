@@ -759,7 +759,7 @@ export function PeticaoModal({
                 <div className="mb-s2 flex items-center justify-between gap-s3">
                   {/* O RÓTULO DE SEÇÃO DA CASA (§0.5): cinza, e não azul — em azul
                       ele se lia como link, ao lado do "Analisar de novo". */}
-                  <h4 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-3">
+                  <h4 className="font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-3">
                     Panorama do caso
                   </h4>
                   {panorama.data && (

@@ -256,7 +256,7 @@ export function SecaoUsuarios() {
                         <div className="flex items-center gap-s2">
                           <span
                             aria-hidden
-                            className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-marca-suave font-display text-sm font-bold text-marca-texto"
+                            className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-marca-suave font-display text-sm font-semibold text-marca-texto"
                           >
                             {iniciais(p.nome)}
                           </span>

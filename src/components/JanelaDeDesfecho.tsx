@@ -61,7 +61,7 @@ export function Selo({ grau }: { grau: GrauRisco }) {
     <span
       className={cn(
         // O SELO `md` DE ui (auditoria visual, §0.8): 20px, 8px de lado.
-        'mr-s2 inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-full border px-s2 align-middle text-xs font-semibold',
+        'mr-s2 inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-selo border px-s2 align-middle text-xs font-medium',
         COR_GRAU[grau],
       )}
     >

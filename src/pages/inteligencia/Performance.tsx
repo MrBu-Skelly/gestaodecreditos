@@ -319,7 +319,7 @@ export default function Performance() {
                             {extremo && (
                               <span
                                 title={EXPLICA.extremos}
-                                className="inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-full bg-aviso-fundo px-s2 text-xs font-semibold text-aviso ring-1 ring-inset ring-aviso-borda dark:ring-opacity-50"
+                                className="inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-selo bg-aviso-fundo px-s2 text-xs font-medium text-aviso ring-1 ring-inset ring-aviso-borda dark:ring-opacity-50"
                               >
                                 <AlertTriangle className="h-[12px] w-[12px]" aria-hidden />
                                 extremo

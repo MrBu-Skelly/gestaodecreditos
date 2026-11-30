@@ -174,6 +174,9 @@ export default {
         campo: 'var(--raio-campo)',
         cartao: 'var(--raio-cartao)',
         janela: 'var(--raio-janela)',
+        // O selo de estado e a contagem (refino visual): canto de 4px, e não a
+        // pílula redonda de antes.
+        selo: 'var(--raio-selo)',
         // O que flutua sobre a tela: menu suspenso, o "?", aviso e o aviso de
         // versão (auditoria visual, §0.3). O `rounded-2xl` de antes era em rem
         // e valia 12px por acaso.
@@ -228,18 +231,17 @@ export default {
         'nivel-3': 'var(--sombra-3)', // janela, painel lateral
       },
       fontFamily: {
-        // Corpo, tabelas e formulários. Geométrica com altura-x generosa —
-        // aguenta os 13px das listagens densas sem fechar os contraformas.
-        sans: ['"Figtree Variable"', 'Figtree', 'system-ui', 'sans-serif'],
-        // Títulos, números grandes e a marca. É a que ecoa o desenho
-        // geométrico do wordmark "credijuris"; usar em texto corrido a
-        // desvaloriza (e cansa a leitura), então fica só no display.
-        display: [
-          '"Plus Jakarta Sans Variable"',
-          '"Plus Jakarta Sans"',
-          'system-ui',
-          'sans-serif',
-        ],
+        // UMA FAMÍLIA SÓ (refino visual, 30/11/2026, aprovado pelo dono): a Inter,
+        // desenhada para interface em tamanho pequeno, com algarismos tabulares e
+        // eixo óptico (o título fica mais fechado, o texto de 12px mais aberto,
+        // sozinho). Substitui Figtree (corpo) e Plus Jakarta Sans (display), que
+        // davam à plataforma um ar de aplicativo de consumo.
+        //
+        // `font-display` CONTINUA EXISTINDO e aponta para a mesma Inter: são 70
+        // usos em títulos e números grandes, e o nome ainda diz "isto é
+        // título". Trocar de fonte de novo é mexer só aqui.
+        sans: ['"Inter Variable"', 'Inter', '"Segoe UI"', 'system-ui', 'sans-serif'],
+        display: ['"Inter Variable"', 'Inter', '"Segoe UI"', 'system-ui', 'sans-serif'],
       },
       // Escala tipográfica com px explícitos, desacoplada do font-size do
       // <html> (que fica em 12px só para manter a densidade dos espaçamentos
@@ -248,6 +250,7 @@ export default {
       //   sm    = controles compactos: botão, segmentado, selo largo
       //   corpo = TEXTO CORRIDO E CÉLULA DE TABELA (14px, decisão do dono)
       //   base  = corpo enfatizado (mesmo tamanho de `corpo`; prefira `corpo`)
+      //   2xl   = número de indicador (StatCard), título de página no celular
       //   3xl   = título de página (PageHeader)
       //
       // `corpo` E NÃO "subir o sm": o sm continua sendo o tamanho dos controles,
@@ -260,8 +263,11 @@ export default {
         base: ['14px', { lineHeight: '21px' }],
         lg: ['16px', { lineHeight: '24px' }],
         xl: ['18px', { lineHeight: '26px' }],
-        '2xl': ['22px', { lineHeight: '28px' }],
-        '3xl': ['26px', { lineHeight: '32px' }],
+        '2xl': ['20px', { lineHeight: '28px' }],
+        // O TÍTULO DE PÁGINA EM 22PX (refino visual, 30/11/2026): eram 26px, que
+        // com o extranegrito da fonte antiga gritavam mais que os números da
+        // tela. O peso também desce (semibold, no PageHeader).
+        '3xl': ['22px', { lineHeight: '28px' }],
       },
     },
   },

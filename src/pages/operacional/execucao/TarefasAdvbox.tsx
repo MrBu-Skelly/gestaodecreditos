@@ -366,7 +366,7 @@ export default function TarefasAdvbox() {
         >
           {bloco ? (
             <>
-              <div className="font-display text-xl font-bold leading-none tabular-nums">
+              <div className="font-display text-xl font-semibold leading-none tabular-nums">
                 {bloco.dia}
               </div>
               <div className="mt-s1 text-xs font-semibold uppercase leading-none tracking-wider">
@@ -382,7 +382,7 @@ export default function TarefasAdvbox() {
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-s3 gap-y-s1">
-            <span className="font-display text-base font-bold tracking-tight text-texto">
+            <span className="font-display text-base font-semibold tracking-tight text-texto">
               {t.tipo ? sentenceCase(t.tipo) : '—'}
             </span>
             {/* O prazo por extenso para o leitor de tela: a folhinha é só
@@ -392,7 +392,7 @@ export default function TarefasAdvbox() {
               <span
                 aria-hidden="true"
                 className={cn(
-                  'inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-full px-s2 text-xs font-semibold ring-1 ring-inset sm:hidden',
+                  'inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-selo px-s2 text-xs font-medium ring-1 ring-inset sm:hidden',
                   TOM_SELO[tom],
                 )}
               >
@@ -470,7 +470,7 @@ export default function TarefasAdvbox() {
                 >
                   <span
                     aria-hidden="true"
-                    className="font-display grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-marca-suave text-xs font-bold leading-none text-marca-texto"
+                    className="font-display grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-marca-suave text-xs font-semibold leading-none text-marca-texto"
                   >
                     {iniciais(r)}
                   </span>

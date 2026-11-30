@@ -225,7 +225,7 @@ export function VisualizadorDeImagem({
         className="animate-modal-in flex max-h-full w-full max-w-[1200px] flex-col overflow-hidden rounded-janela bg-superficie shadow-nivel-3 outline-none dark:ring-1 dark:ring-white/[0.06]"
       >
         <div className="flex items-center gap-s2 border-b border-borda py-s2 pl-s4 pr-s2">
-          <h2 id={tituloId} className="min-w-0 flex-1 truncate font-display text-lg font-bold text-texto" title={atual.nome}>
+          <h2 id={tituloId} className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-texto" title={atual.nome}>
             {atual.nome}
           </h2>
           {total > 1 && (

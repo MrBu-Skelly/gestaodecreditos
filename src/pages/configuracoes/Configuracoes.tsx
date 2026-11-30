@@ -300,7 +300,7 @@ function MenuDasSecoes({
         <div key={g.titulo} className="contents">
           <div
             className={cn(
-              'hidden px-s2 pb-s1.5 font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-3 min-[900px]:block',
+              'hidden px-s2 pb-s1.5 font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-3 min-[900px]:block',
               gi === 0 ? 'pt-0' : 'pt-s3',
             )}
           >

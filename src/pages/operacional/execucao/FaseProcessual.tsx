@@ -425,7 +425,7 @@ function SituacaoSelect({
         <div className="absolute z-20 mt-s1 max-h-72 w-full overflow-auto rounded-flutuante border border-borda bg-superficie py-s1 shadow-nivel-2 scrollbar-thin dark:ring-1 dark:ring-white/[0.06]">
           {/* O CABEÇALHO DIZ DE QUAL FASE SÃO AS SITUAÇÕES (o `.ph` da amostra):
               a lista muda de fase para fase, e quem abre o menu precisa saber. */}
-          <p className="px-s3 pb-s1 pt-s2 font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-3">
+          <p className="px-s3 pb-s1 pt-s2 font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-3">
             Situações de "{nomeFase}"
           </p>
           <button
@@ -772,7 +772,7 @@ function CartaoDaFase({
       {/* O NÚMERO NO PÉ DO CARTÃO (`mt-auto`, revisão UX, 09/10/2026): numa
           fileira com rótulos de uma, duas e três linhas, os números ficavam em
           alturas diferentes e a comparação se fazia em zigue-zague. */}
-      <span className="font-display mt-auto text-2xl font-bold tabular-nums leading-tight text-texto">{n}</span>
+      <span className="font-display mt-auto text-2xl font-semibold tabular-nums leading-tight text-texto">{n}</span>
       <span className="text-xs text-texto-3">{n === 1 ? 'crédito' : 'créditos'}</span>
     </button>
   )
@@ -1177,7 +1177,7 @@ export function FaseProcessual({
               onClick={() => setRecentesAbertas((v) => !v)}
               aria-expanded={recentesAbertas}
             >
-              <h3 className="font-display text-lg font-bold tracking-tight text-texto">
+              <h3 className="font-display text-lg font-semibold tracking-tight text-texto">
                 Movimentações recentes
                 {/* A CONTAGEM SÓ DEPOIS DE CARREGAR: "(0)" durante a leitura
                     afirmaria que não há nada. */}

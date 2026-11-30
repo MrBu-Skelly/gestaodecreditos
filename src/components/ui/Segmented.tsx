@@ -80,11 +80,11 @@ export function Segmented({
             disabled={item.disabled}
             onClick={() => onChange(item.key)}
             className={cn(
-              'flex h-controle-sm shrink-0 items-center gap-s1.5 whitespace-nowrap rounded-controle px-s3 text-sm font-semibold transition-all duration-150',
+              'flex h-controle-sm shrink-0 items-center gap-s1.5 whitespace-nowrap rounded-controle px-s3 text-sm font-medium transition-all duration-150',
               item.disabled
                 ? 'cursor-not-allowed text-texto-3 opacity-60'
                 : active
-                  ? 'bg-superficie text-marca-texto shadow-nivel-1'
+                  ? 'bg-superficie text-marca-texto shadow-[0_0_0_1px_rgb(var(--borda-forte))]'
                   : 'text-texto-2 hover:text-texto',
             )}
           >
@@ -92,7 +92,7 @@ export function Segmented({
             {item.count !== undefined && (
               <span
                 className={cn(
-                  'rounded-full px-s1.5 py-s0.5 text-xs font-semibold tabular-nums leading-none',
+                  'rounded-selo px-s1.5 py-s0.5 text-xs font-semibold tabular-nums leading-none',
                   active ? 'bg-marca-suave text-marca-texto' : 'bg-borda/70 text-texto-2',
                 )}
               >

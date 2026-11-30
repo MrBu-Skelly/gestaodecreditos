@@ -1117,7 +1117,7 @@ function Avatar({ nome }: { nome: string }) {
   return (
     <span
       aria-hidden
-      className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-marca-suave font-display text-sm font-bold text-marca-texto"
+      className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-marca-suave font-display text-sm font-semibold text-marca-texto"
     >
       {iniciais(nome)}
     </span>

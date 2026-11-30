@@ -21,14 +21,14 @@ export const CHART = {
   secondary: '#eb6834',
   /** Terceira série — `--series-3`. */
   accent: '#1baf7a',
-  /** Grade — o token `--borda` (#e8e2d6). */
-  grid: '#e8e2d6',
-  /** Eixo de base — `--borda-forte` (#d6cdbd). */
-  axis: '#d6cdbd',
-  /** Rótulo de eixo e de barra — `--texto-3` (#626d7e). */
-  label: '#626d7e',
-  /** Valor em destaque (ponta da linha) e título da dica — `--texto` (#17202b). */
-  ink: '#17202b',
+  /** Grade — o token `--borda` (#e3e3de). */
+  grid: '#e3e3de',
+  /** Eixo de base — `--borda-forte` (#cfcfc8). */
+  axis: '#cfcfc8',
+  /** Rótulo de eixo e de barra — `--texto-3` (#5e6776). */
+  label: '#5e6776',
+  /** Valor em destaque (ponta da linha) e título da dica — `--texto` (#0f1720). */
+  ink: '#0f1720',
   /** Contorno do ponto final da linha — `--superficie`. */
   surface: '#ffffff',
   /** Paleta categórica, na ordem fixa da amostra. */
@@ -42,11 +42,11 @@ export const CHART_ESCURO: CoresDoGrafico = {
   primary: '#3987e5',
   secondary: '#d95926',
   accent: '#199e70',
-  grid: '#253244', // --borda
-  axis: '#33435a', // --borda-forte
-  label: '#93a1b4', // --texto-3
-  ink: '#e8eef5', // --texto
-  surface: '#141d29', // --superficie
+  grid: '#232c38', // --borda
+  axis: '#313c4b', // --borda-forte
+  label: '#8a94a3', // --texto-3
+  ink: '#e6eaf0', // --texto
+  surface: '#11161d', // --superficie
   series: ['#3987e5', '#d95926', '#199e70'],
 }
 

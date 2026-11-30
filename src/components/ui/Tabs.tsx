@@ -145,11 +145,11 @@ export function Tabs({
                 // O `.tabs button` da amostra: 14px na fonte do corpo, cinza
                 // secundário, e a aberta em azul com o sublinhado no azul da
                 // logomarca. A desabilitada fica no cinza de metadado, apagada.
-                'flex shrink-0 items-center gap-s1.5 whitespace-nowrap border-b-2 px-s3 py-s2 text-corpo font-semibold transition-colors',
+                'flex shrink-0 items-center gap-s1.5 whitespace-nowrap border-b-2 px-s3 py-s2 text-corpo font-medium transition-colors',
                 item.disabled
                   ? 'cursor-not-allowed border-transparent text-texto-3 opacity-60'
                   : active
-                    ? 'border-marca-viva text-marca-texto'
+                    ? 'border-marca-viva text-texto'
                     : 'border-transparent text-texto-2 hover:border-borda-forte hover:text-texto',
               )}
             >
@@ -158,7 +158,7 @@ export function Tabs({
               {item.count !== undefined && (
                 <span
                   className={cn(
-                    'rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums',
+                    'rounded-selo px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums',
                     active ? 'bg-marca-suave text-marca-texto' : 'bg-superficie-3 text-texto-2',
                   )}
                 >

@@ -319,7 +319,7 @@ export function DrawerHistorico({ numero }: { numero?: string | null }) {
       {/* O HISTÓRICO É UMA SEÇÃO DA FICHA, com o título de seção das outras, e as
           duas visões num controle segmentado (a amostra). A contagem só aparece
           depois de carregar: "(0)" durante a leitura afirmaria que não há nada. */}
-      <h3 className="font-display mb-s2 text-xs font-bold uppercase tracking-[0.06em] text-texto-3">
+      <h3 className="font-display mb-s2 text-xs font-semibold uppercase tracking-[0.06em] text-texto-3">
         Histórico
       </h3>
       <div className="mb-s3 flex flex-wrap items-center justify-between gap-x-s3 gap-y-s2">

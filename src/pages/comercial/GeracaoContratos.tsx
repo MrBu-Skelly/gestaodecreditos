@@ -102,12 +102,12 @@ function Passo({
       <div className="mb-s4 flex gap-s3">
         <span
           aria-hidden
-          className="grid h-[28px] w-[28px] flex-none place-items-center rounded-full bg-marca font-display text-sm font-bold text-white"
+          className="grid h-[28px] w-[28px] flex-none place-items-center rounded-full bg-marca font-display text-sm font-semibold text-white"
         >
           {numero}
         </span>
         <div>
-          <h2 className="mt-s0.5 font-display text-lg font-bold text-texto">
+          <h2 className="mt-s0.5 font-display text-lg font-semibold text-texto">
             <span className="sr-only">Passo {numero}: </span>
             {titulo}
           </h2>
@@ -749,7 +749,7 @@ function GerarPanel() {
         {/* FIXO NA ROLAGEM (auditoria visual, G1): o "Gerar contrato" e a lista
             do que falta ficam à vista enquanto se preenche o formulário. */}
         <Card className="p-s5 lg:sticky lg:top-s6">
-          <h2 className="mb-s4 font-display text-lg font-bold text-texto">Resumo</h2>
+          <h2 className="mb-s4 font-display text-lg font-semibold text-texto">Resumo</h2>
           <dl className="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-s4 gap-y-s2 text-corpo">
             <LinhaResumo rotulo="Investidor" valor={investidorNome} falta="a escolher" />
             <LinhaResumo rotulo="Categoria" valor={categoria} falta="" />

@@ -36,26 +36,38 @@ type Size = 'md' | 'sm'
 // são os TONS CATEGÓRICOS (`tom-*`): só distinguem um nome de outro. No claro
 // valem exatamente as cores de antes (`.pill-tom-*`, estilo5.css); no escuro, a
 // versão própria que a amostra traz. Ver index.css.
+// O REFINO VISUAL (30/11/2026, aprovado pelo dono): UMA COR, UM SENTIDO.
+//
+// - OS TONS DE ESTADO (cinza, verde, vermelho, amarelo) continuam pálidos e
+//   coloridos: eles DIZEM alguma coisa (cotado, reprovado, atenção).
+// - OS TONS CATEGÓRICOS (azul, violeta, laranja, verde-água, rosa, anil e os
+//   dois preenchidos da espécie) só DISTINGUEM um nome de outro — tribunal,
+//   etiqueta livre, espécie. Antes eram selos inteiros coloridos, e a tela
+//   virava um arco-íris em que cor nenhuma queria dizer nada. Agora são o selo
+//   NEUTRO com uma bolinha da cor: a distinção continua, o ruído sai.
 const tones: Record<Tone, string> = {
-  gray: 'bg-superficie-3 text-texto-2 ring-borda',
-  green: 'bg-sucesso-fundo text-sucesso ring-sucesso-borda',
-  red: 'bg-perigo-fundo text-perigo ring-perigo-borda',
-  yellow: 'bg-aviso-fundo text-aviso ring-aviso-borda',
-  blue: 'bg-tom-azul-fundo text-tom-azul-texto ring-tom-azul-borda',
-  purple: 'bg-tom-violeta-fundo text-tom-violeta-texto ring-tom-violeta-borda',
-  orange: 'bg-tom-laranja-fundo text-tom-laranja-texto ring-tom-laranja-borda',
-  teal: 'bg-tom-agua-fundo text-tom-agua-texto ring-tom-agua-borda',
-  pink: 'bg-tom-rosa-fundo text-tom-rosa-texto ring-tom-rosa-borda',
-  indigo: 'bg-tom-anil-fundo text-tom-anil-texto ring-tom-anil-borda',
-  amber: 'bg-aviso-fundo text-aviso ring-aviso-borda',
-  // NO ESCURO, OS PREENCHIDOS VIRAM PÁLIDOS (auditoria visual, E2): repetidos
-  // numa lista de 49 créditos, os blocos teal e anil saturados viravam mancha.
-  // A espécie continua distinta pela cor; a forma cheia fica só no claro.
-  tealSolid:
-    'bg-tom-agua-cheio text-white ring-tom-agua-cheio dark:bg-tom-agua-fundo dark:text-tom-agua-texto dark:ring-tom-agua-borda',
-  indigoSolid:
-    'bg-tom-anil-cheio text-white ring-tom-anil-cheio dark:bg-tom-anil-fundo dark:text-tom-anil-texto dark:ring-tom-anil-borda',
+  gray: 'bg-superficie-3 text-texto-2 ring-transparent',
+  green: 'bg-sucesso-fundo text-sucesso ring-transparent',
+  red: 'bg-perigo-fundo text-perigo ring-transparent',
+  yellow: 'bg-aviso-fundo text-aviso ring-transparent',
+  amber: 'bg-aviso-fundo text-aviso ring-transparent',
+  blue: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-azul-ponto',
+  purple: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-violeta-ponto',
+  orange: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-laranja-ponto',
+  teal: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-agua-cheio',
+  pink: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-rosa-ponto',
+  indigo: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-anil-cheio',
+  // A ESPÉCIE (RPV, precatório) se distinguia por forma, com fundo cheio. Agora
+  // é o mesmo selo neutro, com a bolinha e o texto principal (um pouco mais
+  // forte que a etiqueta livre): continua sendo o selo que se acha primeiro.
+  tealSolid: 'bg-superficie text-texto ring-borda-forte before:bg-tom-agua-cheio',
+  indigoSolid: 'bg-superficie text-texto ring-borda-forte before:bg-tom-anil-cheio',
 }
+
+/** Os tons que levam a bolinha da cor (os categóricos). */
+const COM_PONTO: ReadonlySet<Tone> = new Set([
+  'blue', 'purple', 'orange', 'teal', 'pink', 'indigo', 'tealSolid', 'indigoSolid',
+])
 
 // `md` COM 20PX DE ALTURA FIXA, 8px de lado e SEM QUEBRAR LINHA (auditoria
 // visual, §0.8): o `px-2.5 py-1` de antes (7,5/3px) ficava fora da grade, e o
@@ -79,9 +91,11 @@ export function Badge({
   return (
     <span
       className={cn(
-        // O CONTORNO A MEIA FORÇA NO ESCURO (E2): as bordas `tom-*-borda`
-        // saturadas transformavam cada selo num bloco pesado.
-        'inline-flex items-center whitespace-nowrap rounded-full font-semibold ring-1 ring-inset dark:ring-opacity-50',
+        // CANTO DE 4PX E PESO MÉDIO (refino visual): a pílula redonda e o
+        // negrito faziam cada selo parecer um botão.
+        'inline-flex items-center whitespace-nowrap rounded-selo font-medium ring-1 ring-inset',
+        COM_PONTO.has(tone) &&
+          "gap-s1.5 before:h-[6px] before:w-[6px] before:shrink-0 before:rounded-full before:content-['']",
         sizes[size],
         tones[tone],
         className,

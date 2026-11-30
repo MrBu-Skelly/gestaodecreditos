@@ -127,7 +127,7 @@ function Avatar({ nome }: { nome: string }) {
   return (
     <span
       aria-hidden
-      className="grid h-[32px] w-[32px] flex-none place-items-center rounded-full bg-marca-suave font-display text-xs font-bold text-marca-texto"
+      className="grid h-[32px] w-[32px] flex-none place-items-center rounded-full bg-marca-suave font-display text-xs font-semibold text-marca-texto"
     >
       {iniciaisDoNome(nome)}
     </span>
@@ -138,7 +138,7 @@ function Avatar({ nome }: { nome: string }) {
 function SecaoFicha({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-s3 font-display text-xs font-bold uppercase tracking-wider text-texto-3">
+      <h3 className="mb-s3 font-display text-xs font-semibold uppercase tracking-wider text-texto-3">
         {titulo}
       </h3>
       {children}

@@ -1,0 +1,41 @@
+/* O RADAR DE PRECATÓRIOS COM A CARA DA PLATAFORMA (refino visual, 30/11/2026).
+
+   O módulo (src/modules/radar-precatorios) é portátil e traz o visual próprio:
+   serifa nos títulos, IBM Plex no texto e uma paleta azul-acinzentada. Dentro
+   da plataforma, ele destoava das outras cinco abas do Quadro. Aqui as
+   variáveis dele passam a apontar para os tokens de src/index.css — a mesma
+   fonte, os mesmos neutros e as mesmas cores de estado. O módulo não muda.
+
+   O TEMA: a página monta o módulo com `tema="claro"`, e quem troca para o
+   escuro são os tokens da plataforma (o atributo `data-tema` no <html>). Com
+   "sistema", o módulo seguia o sistema operacional e ficava escuro numa
+   plataforma clara. */
+.radar.radar-na-plataforma {
+  --mesa: rgb(var(--papel));
+  --folha: rgb(var(--superficie));
+  --folha-2: rgb(var(--superficie-2));
+  --tinta: rgb(var(--texto));
+  --tinta-2: rgb(var(--texto-2));
+  --tinta-3: rgb(var(--texto-3));
+  --fio: rgb(var(--borda));
+  --fio-forte: rgb(var(--borda-forte));
+  --azul: rgb(var(--marca-texto));
+  --azul-claro: rgb(var(--marca-suave));
+  --capa: rgb(var(--nav-fundo));
+  --capa-tinta: rgb(255 255 255);
+  --capa-apoio: rgb(var(--nav-texto));
+  --carimbo: rgb(var(--tom-violeta-texto));
+  --ambar: rgb(var(--aviso));
+  --ambar-fundo: rgb(var(--aviso-fundo));
+  --bom: rgb(var(--sucesso));
+  --bom-fundo: rgb(var(--sucesso-fundo));
+  --critico: rgb(var(--perigo));
+  --critico-fundo: rgb(var(--perigo-fundo));
+  --grade: rgb(var(--borda));
+  --eixo: rgb(var(--borda-forte));
+  --sombra: none;
+  --f-display: 'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif;
+  --f-texto: 'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif;
+  --r: var(--raio-controle);
+  color-scheme: normal;
+}

@@ -142,7 +142,7 @@ function Vazio({ icone, titulo, texto }: { icone: ReactNode; titulo: string; tex
       <div className="mx-auto mb-4 grid h-[52px] w-[52px] place-items-center rounded-cartao bg-marca-suave text-marca-texto">
         {icone}
       </div>
-      <p className="font-display text-lg font-bold text-texto">{titulo}</p>
+      <p className="font-display text-lg font-semibold text-texto">{titulo}</p>
       <p className="mx-auto mt-2 max-w-[420px] text-corpo text-texto-2">{texto}</p>
     </div>
   )
@@ -1090,7 +1090,7 @@ export function PainelProcessosJudiciais({
                     {a.label}
                     <span
                       className={cn(
-                        'rounded-full px-2 text-xs font-semibold tabular-nums',
+                        'rounded-selo px-2 text-xs font-semibold tabular-nums',
                         ativa ? 'bg-marca-suave text-marca-texto' : 'bg-superficie-3 text-texto-2',
                       )}
                     >

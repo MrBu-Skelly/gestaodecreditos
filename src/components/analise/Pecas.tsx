@@ -102,7 +102,7 @@ export function Selo({
     <span
       title={title}
       className={cn(
-        'inline-flex h-[20px] max-w-full items-center gap-s1 whitespace-nowrap rounded-full border px-s2 text-xs font-semibold',
+        'inline-flex h-[20px] max-w-full items-center gap-s1 whitespace-nowrap rounded-selo border px-s2 text-xs font-medium',
         SELO[tom],
         className,
       )}
@@ -159,7 +159,7 @@ export function RotuloDeSecao({ children, className }: { children: ReactNode; cl
   return (
     <h4
       className={cn(
-        'font-display mb-s2 mt-s5 text-xs font-bold uppercase tracking-[.06em] text-texto-3 first:mt-0',
+        'font-display mb-s2 mt-s5 text-xs font-semibold uppercase tracking-[.06em] text-texto-3 first:mt-0',
         className,
       )}
     >

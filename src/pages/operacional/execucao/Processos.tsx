@@ -85,7 +85,7 @@ function splitRtdpj(v: string): string[] {
 // Atualizar ao adicionar/remover colunas para a linha continuar ocupando a largura toda.
 // A tabela mostra só o essencial para escanear; a ficha completa (advogado,
 // tribunal, datas de liquidação etc.) abre no Drawer ao clicar na linha.
-const N_COLUNAS = 7
+const N_COLUNAS = 8
 
 // Bolinha de status ao lado do nº do processo — o status por extenso é
 // redundante com o filtro de pílulas acima da tabela; a cor basta.
@@ -428,6 +428,10 @@ export default function Processos() {
               <tr>
                 <TH>Processo</TH>
                 <TH>Entidade devedora</TH>
+                {/* O DINHEIRO NA TABELA (refino visual, 30/11/2026): o capital
+                    investido em cada crédito, à direita, em coluna. Antes só
+                    aparecia na ficha. */}
+                <TH numero className="whitespace-nowrap">Capital investido</TH>
                 <SortableTH
                   label="Aquisição"
                   active={sortBy === 'data_aquisicao'}
@@ -529,6 +533,19 @@ export default function Processos() {
                         <div className="text-xs text-texto-2">
                           {[p.comarca, p.vara].filter(Boolean).join(' · ') || '—'}
                         </div>
+                      </TD>
+                      <TD curto className="whitespace-nowrap text-right tabular-nums text-texto">
+                        {p.capital_investido ? (
+                          <>
+                            <span className="mr-[3px] text-texto-3">R$</span>
+                            {Number(p.capital_investido).toLocaleString('pt-BR', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </>
+                        ) : (
+                          <span className="text-texto-3">—</span>
+                        )}
                       </TD>
                       <TD curto className="tabular-nums text-texto-2">
                         {formatDate(p.data_aquisicao)}

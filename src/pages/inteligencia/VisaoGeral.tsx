@@ -11,6 +11,7 @@
 // Rentabilidade aqui é sempre sobre as encerradas; capital é sempre a carteira
 // inteira. Onde os dois se encontram, o rótulo diz qual é qual.
 
+import { brlCurto } from '@/lib/numerosDosCreditos'
 import { useMemo } from 'react'
 import { AlertTriangle, CalendarClock, Clock, Gauge, Info, TrendingUp, Wallet } from 'lucide-react'
 import { Card, type FaixaDoCartao } from '@/components/ui/Card'
@@ -92,7 +93,8 @@ export default function VisaoGeral() {
       <GradeCartoes>
         <CartaoNumero
           rotulo="Capital total investido"
-          valor={brl(painel.capitalTotalInvestido)}
+          valor={brlCurto(painel.capitalTotalInvestido)}
+          exato={brl(painel.capitalTotalInvestido)}
           icone={<Wallet className={ICONE_CARTAO} />}
           dica={
             `Soma do capital de todas as ${painel.operacoesComCapital} operações com capital ` +
@@ -108,7 +110,8 @@ export default function VisaoGeral() {
             previsão vencida, quanto do total está preso nela. */}
         <CartaoNumero
           rotulo="A receber previsto"
-          valor={brl(forecast.totalGeral)}
+          valor={brlCurto(forecast.totalGeral)}
+          exato={brl(forecast.totalGeral)}
           to="/inteligencia/previsoes"
           tituloDoLink="Ver as previsões mês a mês"
           sub="ver previsões por mês →"
@@ -122,7 +125,8 @@ export default function VisaoGeral() {
         />
         <CartaoNumero
           rotulo="Preso em previsão vencida"
-          valor={brl(vencidas?.valor ?? 0)}
+          valor={brlCurto(vencidas?.valor ?? 0)}
+          exato={brl(vencidas?.valor ?? 0)}
           tom={forecast.fracaoVencida > 0.2 ? 'perigo' : 'aviso'}
           to="/inteligencia/previsoes"
           tituloDoLink="Ver as operações com previsão vencida"

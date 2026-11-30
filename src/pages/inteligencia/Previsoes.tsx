@@ -47,7 +47,7 @@ function SeloDoBloco({ rotulo }: { rotulo: string }) {
   // (a meia força no escuro). Com 22px e borda, lado a lado com os outros selos,
   // parecia de outra família.
   return (
-    <span className={cn('inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-full px-s2 text-xs font-semibold ring-1 ring-inset dark:ring-opacity-50', estilo.cor)}>
+    <span className={cn('inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-selo px-s2 text-xs font-medium ring-1 ring-inset dark:ring-opacity-50', estilo.cor)}>
       {estilo.Icone && <estilo.Icone className="h-[12px] w-[12px]" aria-hidden />}
       {rotulo}
     </span>
@@ -97,7 +97,7 @@ function ListaOperacoes({
   if (operacoes.length === 0) return null
   return (
     <div className="mx-s5 mb-s3 mt-s1 rounded-campo border border-borda bg-superficie-2 px-s3 py-s2">
-      <p className="mb-s1 font-display text-xs font-bold uppercase tracking-wider text-texto-3">
+      <p className="mb-s1 font-display text-xs font-semibold uppercase tracking-wider text-texto-3">
         {titulo} · {operacoes.length}{' '}
         {operacoes.length === 1 ? 'operação' : 'operações'}
       </p>

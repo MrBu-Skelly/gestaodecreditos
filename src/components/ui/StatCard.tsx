@@ -51,12 +51,15 @@ export function StatCard({
     slate: 'bg-superficie-3 text-texto-2',
   }
   const clicavel = !!to || !!onClick
-  const iconeAEsquerda = !!icon && iconPosition === 'left'
+  // SEM A PLACA DO ÍCONE À ESQUERDA (refino visual, 30/11/2026): o ícone ao lado
+  // do rótulo era decoração — o rótulo já diz o que o número é. Fica só o
+  // desenho antigo, no canto, para quem pedir `iconPosition="right"`.
+  const iconeAEsquerda = false
   // O RÓTULO QUEBRA EM ATÉ DUAS LINHAS (auditoria visual, C12): cortado com
   // "…" ele escondia o que o número conta ("Créditos na sele…" no celular), e
   // solto quebrava em três ("A / receber / estimado", em Carteiras a 1280px).
   const rotulo = (
-    <p className="flex min-w-0 items-start gap-s1 text-corpo font-medium text-texto-2">
+    <p className="flex min-w-0 items-start gap-s1 text-sm font-medium text-texto-2">
       <span className="line-clamp-2 min-w-0">{label}</span>
       {/* A régua do indicador fica no tooltip do ⓘ — tela limpa,
           informação a um hover de distância. */}
@@ -94,12 +97,12 @@ export function StatCard({
           ) : (
             rotulo
           )}
-          <p className="font-display mt-1 text-2xl font-bold tabular-nums tracking-tight text-texto [word-spacing:0.18em]">
+          <p className="font-display mt-s1.5 text-2xl font-semibold tabular-nums tracking-tight text-texto">
             {value}
           </p>
           {sub && <p className="mt-1 text-xs text-texto-3">{sub}</p>}
         </div>
-        {icon && !iconeAEsquerda && (
+        {icon && iconPosition === 'right' && (
           <div className={cn('rounded-controle p-2.5', tones[tone])}>{icon}</div>
         )}
       </div>
