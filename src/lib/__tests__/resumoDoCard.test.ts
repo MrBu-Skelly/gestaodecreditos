@@ -97,3 +97,60 @@ describe('situacaoDosFundos', () => {
     expect(situacaoDosFundos(card([])).every((x) => x.situacao === 'sem')).toBe(true)
   })
 })
+
+// AS FONTES DO VALOR E DO DEVEDOR (revisão de 30/11/2026): a nota de oportunidade,
+// a anotação da cotação e, por último, a triagem do Kommo.
+import { devedorDoCard, valorDoCard } from '@/lib/resumoDoCard'
+
+const nota = (texto: string, criado_em: string | null = '2026-11-20T10:00:00Z') => ({ texto, criado_em })
+
+describe('valorDoCard', () => {
+  it('prefere o valor líquido validado da nota de oportunidade', () => {
+    const v = valorDoCard({
+      raw: { custom_fields_values: [{ field_name: 'Valor negociado (triagem)', values: [{ value: '349262.68' }] }] },
+      notas: [nota('Oportunidade Credijuris — Precatório · TRF1/MG\nCedente: Fulano\nValor líquido validado: R$ 149.719,88')],
+    })
+    expect(v?.reais).toBe(149719.88)
+    expect(v?.fonte).toBe('oportunidade')
+  })
+  it('sem a nota, a base da última cotação com spread', () => {
+    const v = valorDoCard({
+      raw: null,
+      notas: [
+        nota('Etiqueta "Cotado Precatur" aplicada por admin. Cotação: R$ 66.028,01 / R$ 14.971,99 (Spread de 10%), sobre o valor líquido validado de R$ 149.719,88.'),
+      ],
+    })
+    expect(v).toMatchObject({ reais: 149719.88, fonte: 'cotacao' })
+  })
+  it('por último, a triagem do Kommo, dita como triagem', () => {
+    const v = valorDoCard({ raw: { custom_fields_values: [{ field_name: 'Valor negociado (triagem)', values: [{ value: '1000' }] }] }, notas: [] })
+    expect(v).toMatchObject({ reais: 1000, fonte: 'triagem' })
+    expect(v?.origem).toMatch(/triagem/)
+  })
+  it('sem nada: null', () => {
+    expect(valorDoCard({ raw: null, notas: [nota('Ligar amanhã.')] })).toBeNull()
+  })
+})
+
+describe('devedorDoCard', () => {
+  it('a linha "Ente devedor:" da anotação, na frente da triagem', () => {
+    const d = devedorDoCard({
+      raw: { custom_fields_values: [{ field_name: 'Ente devedor (triagem)', values: [{ value: 'OUTRO ENTE (MUNICIPAL/DIRETA)' }] }] },
+      notas: [nota('Oportunidade Credijuris\nEnte devedor: ESTADO DE GOIÁS (ESTADUAL/DIRETA)\nValor líquido validado: R$ 1,00')],
+    })
+    expect(d).toEqual({ nome: 'Estado de Goiás', esfera: 'estadual/direta' })
+  })
+  it('corta no próximo rótulo quando a nota veio numa linha só', () => {
+    const d = devedorDoCard({
+      raw: null,
+      notas: [nota('Precatur: Nome: Sergio Nº Processo: 1008372 Ente Devedor: INSS Valor total atualizado R$ 213.885,54')],
+    })
+    expect(d?.nome).toBe('INSS')
+  })
+  it('sem linha na anotação, a triagem; sem nada, null', () => {
+    expect(
+      devedorDoCard({ raw: { custom_fields_values: [{ field_name: 'Ente devedor (triagem)', values: [{ value: 'União' }] }] }, notas: [] })?.nome,
+    ).toBe('União')
+    expect(devedorDoCard({ raw: null, notas: [] })).toBeNull()
+  })
+})

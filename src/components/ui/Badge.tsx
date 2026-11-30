@@ -51,7 +51,10 @@ const tones: Record<Tone, string> = {
   red: 'bg-perigo-fundo text-perigo ring-transparent',
   yellow: 'bg-aviso-fundo text-aviso ring-transparent',
   amber: 'bg-aviso-fundo text-aviso ring-transparent',
-  blue: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-azul-ponto',
+  // O AZUL É O INFORMATIVO, e não um categórico (revisão de 30/11/2026): é o tom
+  // do "Enviado ‹fundo›" (aguardando o fundo), e no selo neutro ele perdia o
+  // sentido de "em andamento".
+  blue: 'bg-info-fundo text-info ring-transparent',
   purple: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-violeta-ponto',
   orange: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-laranja-ponto',
   teal: 'bg-superficie text-texto-2 ring-borda-forte before:bg-tom-agua-cheio',
@@ -66,7 +69,7 @@ const tones: Record<Tone, string> = {
 
 /** Os tons que levam a bolinha da cor (os categóricos). */
 const COM_PONTO: ReadonlySet<Tone> = new Set([
-  'blue', 'purple', 'orange', 'teal', 'pink', 'indigo', 'tealSolid', 'indigoSolid',
+  'purple', 'orange', 'teal', 'pink', 'indigo', 'tealSolid', 'indigoSolid',
 ])
 
 // `md` COM 20PX DE ALTURA FIXA, 8px de lado e SEM QUEBRAR LINHA (auditoria
