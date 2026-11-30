@@ -7,6 +7,11 @@ import { describe, expect, it } from 'vitest'
 import { FUNIL_RPV } from '@/lib/kommo'
 import { FUNIL_PRECATORIO_INTERNO } from '../../../supabase/functions/_shared/trilhasDoPrecatorio.ts'
 import {
+  bytesParaBase64,
+  documentoDaLista,
+  lerPedidoDeDocumentos,
+  notaDoDocumento,
+  tipoDoDocumento,
   corpoDoCard,
   FUNIL_RPV_DO_PORTAL,
   lerCredito,
@@ -124,5 +129,54 @@ describe('segredoConfere', () => {
     expect(await segredoConfere(null, 's3gr3do')).toBe(false)
     expect(await segredoConfere('', '')).toBe(false)
     expect(await segredoConfere('qualquer', undefined)).toBe(false)
+  })
+})
+
+describe('documentos do parceiro', () => {
+  const b64 = (bytes: number[] | string) => Buffer.from(typeof bytes === 'string' ? bytes : Uint8Array.from(bytes)).toString('base64')
+  const anexar = (arquivo: unknown, mudar: Record<string, unknown> = {}) =>
+    lerPedidoDeDocumentos({ acao: 'anexar', kommo_lead_id: 15269795, enviado_por: 'parceiro@alfa.example', arquivo, ...mudar })
+
+  it('lista e baixa com o id do card e do arquivo', () => {
+    expect(lerPedidoDeDocumentos({ acao: 'listar', kommo_lead_id: 15269795 })).toEqual({ ok: true, pedido: { acao: 'listar', leadId: 15269795 } })
+    expect(lerPedidoDeDocumentos({ acao: 'baixar', kommo_lead_id: 15269795, arquivo_id: '1AbC_def-GhIjKlMn' })).toEqual({
+      ok: true,
+      pedido: { acao: 'baixar', leadId: 15269795, arquivoId: '1AbC_def-GhIjKlMn' },
+    })
+  })
+
+  it.each([
+    [{ acao: 'listar', kommo_lead_id: '15269795' }, ['kommo_lead_id']],
+    [{ acao: 'baixar', kommo_lead_id: 1, arquivo_id: "x' or '1'='1" }, ['arquivo_id']],
+    [{ acao: 'apagar', kommo_lead_id: 1 }, ['acao']],
+  ])('recusa %j', (corpo, campos) => {
+    expect(lerPedidoDeDocumentos(corpo)).toEqual({ ok: false, campos })
+  })
+
+  it('o tipo vem do conteúdo: PDF, JPEG e PNG passam; o resto não', () => {
+    expect(tipoDoDocumento(Buffer.from('%PDF-1.7'))).toBe('application/pdf')
+    expect(tipoDoDocumento(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0]))).toBe('image/jpeg')
+    expect(tipoDoDocumento(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe('image/png')
+    expect(tipoDoDocumento(Buffer.from('PK\x03\x04 docx'))).toBeNull()
+  })
+
+  it('anexar: nome arrumado, tipo pelo conteúdo; executável com nome de PDF é recusado', () => {
+    const lido = anexar({ nome: 'RG / frente.pdf', base64: b64('%PDF-1.4 rg') })
+    expect(lido.ok && lido.pedido.acao === 'anexar' && [lido.pedido.arquivo.nome, lido.pedido.arquivo.mime]).toEqual(['RG - frente.pdf', 'application/pdf'])
+    expect(anexar({ nome: 'rg.pdf', base64: b64('MZ\x90\x00 executavel') })).toEqual({ ok: false, campos: ['arquivo'] })
+    expect(anexar({ nome: 'rg.pdf', base64: b64('%PDF-1.4') }, { enviado_por: ' ' })).toEqual({ ok: false, campos: ['enviado_por'] })
+  })
+
+  it('a lista não leva link do Drive; base64 volta igual', () => {
+    expect(documentoDaLista({ id: 'f1', name: 'RG.pdf', size: '1234', createdTime: '2026-11-30T12:00:00Z', mimeType: 'application/pdf' })).toEqual({
+      id: 'f1',
+      nome: 'RG.pdf',
+      tamanho: 1234,
+      criado_em: '2026-11-30T12:00:00Z',
+      tipo: 'application/pdf',
+    })
+    const grande = Uint8Array.from({ length: 100_000 }, (_, i) => i % 256)
+    expect(Buffer.from(bytesParaBase64(grande), 'base64')).toEqual(Buffer.from(grande))
+    expect(notaDoDocumento('RG.pdf')).toContain('RG.pdf')
   })
 })

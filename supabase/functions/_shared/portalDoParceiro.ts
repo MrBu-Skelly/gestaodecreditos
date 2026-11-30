@@ -198,3 +198,76 @@ export async function segredoConfere(recebido: string | null, esperado: string |
   for (let i = 0; i < x.length; i++) diferenca |= x[i] ^ y[i]
   return diferenca === 0
 }
+
+// ─── Documentos do parceiro (portal-documentos) ────────────────────────────────
+//
+// A SUBPASTA "Parceiro" DENTRO DA PASTA DA ANÁLISE DO CARD, como a "Certidões":
+// o que o parceiro manda cai ali, e o que a equipe põe ali o parceiro vê. O resto
+// da pasta da análise (planilha, autos, certidões) não sai para o portal.
+
+/** O nome da subpasta, dentro da pasta da análise do card. */
+export const SUBPASTA_PARCEIRO = 'Parceiro'
+
+/** Um documento passa inteiro pela memória da função: até 10 MB. */
+export const DOCUMENTO_MAX_BYTES = 10 * 1024 * 1024
+
+/** O tipo pelo conteúdo, não pelo nome: PDF, JPEG ou PNG. Outro tipo é recusado. */
+export function tipoDoDocumento(b: Uint8Array): 'application/pdf' | 'image/jpeg' | 'image/png' | null {
+  if (ehPdf(b)) return 'application/pdf'
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg'
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png'
+  return null
+}
+
+export type PedidoDeDocumentos =
+  | { acao: 'listar'; leadId: number }
+  | { acao: 'baixar'; leadId: number; arquivoId: string }
+  | { acao: 'anexar'; leadId: number; enviadoPor: string; arquivo: { nome: string; bytes: Uint8Array; mime: string } }
+
+export type LeituraDeDocumentos = { ok: true; pedido: PedidoDeDocumentos } | { ok: false; campos: string[] }
+
+const ID_DO_DRIVE = /^[A-Za-z0-9_-]{10,200}$/
+
+/** Lê o corpo da chamada. Como em `lerCredito`, só os nomes dos campos voltam. */
+export function lerPedidoDeDocumentos(corpo: unknown): LeituraDeDocumentos {
+  const c = (corpo && typeof corpo === 'object' ? corpo : {}) as Record<string, unknown>
+  const leadId = typeof c.kommo_lead_id === 'number' && Number.isInteger(c.kommo_lead_id) && c.kommo_lead_id > 0 ? c.kommo_lead_id : null
+  if (c.acao === 'listar') return leadId ? { ok: true, pedido: { acao: 'listar', leadId } } : { ok: false, campos: ['kommo_lead_id'] }
+  if (c.acao === 'baixar') {
+    const arquivoId = typeof c.arquivo_id === 'string' && ID_DO_DRIVE.test(c.arquivo_id) ? c.arquivo_id : null
+    const campos = [...(leadId ? [] : ['kommo_lead_id']), ...(arquivoId ? [] : ['arquivo_id'])]
+    return campos.length ? { ok: false, campos } : { ok: true, pedido: { acao: 'baixar', leadId: leadId!, arquivoId: arquivoId! } }
+  }
+  if (c.acao === 'anexar') {
+    const campos: string[] = leadId ? [] : ['kommo_lead_id']
+    const enviadoPor = texto(c.enviado_por, 200)
+    if (!enviadoPor) campos.push('enviado_por')
+    const a = (c.arquivo && typeof c.arquivo === 'object' ? c.arquivo : {}) as Record<string, unknown>
+    const nome = texto(a.nome, 180)
+    const b64 = typeof a.base64 === 'string' && a.base64.length <= Math.ceil(DOCUMENTO_MAX_BYTES / 3) * 4 ? a.base64 : null
+    const bytes = b64 ? base64ParaBytes(b64) : null
+    const mime = bytes ? tipoDoDocumento(bytes) : null
+    if (!nome || !bytes || !mime || bytes.length > DOCUMENTO_MAX_BYTES) campos.push('arquivo')
+    if (campos.length) return { ok: false, campos }
+    return {
+      ok: true,
+      pedido: { acao: 'anexar', leadId: leadId!, enviadoPor: enviadoPor!, arquivo: { nome: nome!.replace(/[\/:*?"<>|]/g, '-'), bytes: bytes!, mime: mime! } },
+    }
+  }
+  return { ok: false, campos: ['acao'] }
+}
+
+/** Um arquivo do Drive como o portal o mostra: sem link do Drive (o portal baixa pela função). */
+export function documentoDaLista(f: { id?: string; name?: string; size?: string; createdTime?: string; mimeType?: string }) {
+  return { id: String(f.id ?? ''), nome: String(f.name ?? ''), tamanho: Number(f.size ?? 0), criado_em: f.createdTime ?? null, tipo: f.mimeType ?? null }
+}
+
+/** O texto da nota no card quando o parceiro manda um documento. */
+export const notaDoDocumento = (nome: string) => `Documento enviado pelo parceiro no Portal do Parceiro: ${nome} (subpasta ${SUBPASTA_PARCEIRO} da pasta da análise).`
+
+/** Bytes → base64, em pedaços (um arquivo grande estoura a pilha num só `fromCharCode`). */
+export function bytesParaBase64(bytes: Uint8Array): string {
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(bin)
+}
