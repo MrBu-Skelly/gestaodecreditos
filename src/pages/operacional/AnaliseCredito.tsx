@@ -213,7 +213,6 @@ import {
 } from '@/components/AnaliseRpvModal'
 import { formatDataHoraSegundos, formatDateTime, tempoDecorrido } from '@/lib/format'
 import {
-  desagio,
   devedorDoCard,
   melhorCotacao,
   situacaoDosFundos,
@@ -1533,7 +1532,7 @@ function DesdeQuando({ quando }: { quando: string | null }) {
 interface ColunasDoResumo {
   /** O valor e o devedor da triagem. */
   valor: boolean
-  /** A melhor cotação e o deságio. */
+  /** A melhor cotação e o fundo dela. */
   cotacao: boolean
   /** Os quadradinhos de cada fundo. */
   fundos: boolean
@@ -3712,10 +3711,6 @@ function CardCredito({
     const melhor = resumo.cotacao ? melhorCotacao(lead) : null
     const fundos = resumo.fundos ? situacaoDosFundos(lead) : []
     const cotaram = fundos.filter((f) => f.situacao === 'cotado').length
-    // O DESÁGIO SÓ SOBRE O VALOR VALIDADO, a base do spread: sobre o valor da
-    // triagem (outro número, de antes da análise) ele enganava — 76% num card
-    // cujo valor atualizado era quase o dobro do da triagem.
-    const d = valorLido && valorLido.fonte !== 'triagem' ? desagio(melhor?.reais, valor) : null
     const abrir = () => setExpandido(true)
     return (
       <article
@@ -3774,7 +3769,6 @@ function CardCredito({
                 <span className="text-corpo text-texto" title={valorLido?.origem}>
                   <span className="mr-[3px] text-texto-3">R$</span>
                   {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  {valorLido?.fonte === 'triagem' && <span className="ml-s1 text-xs text-texto-3">(triagem)</span>}
                 </span>
               ) : (
                 <span
@@ -3802,15 +3796,8 @@ function CardCredito({
                     <span className="mr-[3px] text-texto-3">R$</span>
                     {melhor.reais.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
-                  <span className="block text-xs text-texto-3">
-                    {melhor.fundo}
-                    {d !== null && (
-                      <span title="Deságio sobre o valor líquido validado, a mesma base do spread">
-                        {' · deságio '}
-                        {(d * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
-                      </span>
-                    )}
-                  </span>
+                  {/* SÓ O FUNDO, SEM O DESÁGIO (pedido do dono, 30/11/2026). */}
+                  <span className="block text-xs text-texto-3">{melhor.fundo}</span>
                 </>
               ) : (
                 <span className="text-texto-3">—</span>
@@ -3848,7 +3835,11 @@ function CardCredito({
             )}
           </div>
         </div>
-        <div className="col-span-full flex flex-wrap items-center justify-end gap-s2 max-sm:[&>*]:flex-auto min-[900px]:col-span-1">
+        {/* OS BOTÕES NA COLUNA DELES SÓ A PARTIR DE 1280PX (revisão de 30/11/2026):
+            entre 900 e 1280, a coluna ficava estreita e os três botões da Em
+            precificação se empilhavam, cada linha com três andares. Ali eles
+            descem para uma segunda linha, embaixo dos números. */}
+        <div className="col-span-full flex flex-wrap items-center justify-end gap-s2 max-sm:[&>*]:flex-auto min-[1280px]:col-span-1 min-[1280px]:flex-nowrap">
           {acoesDoCard(false)}
         </div>
       </article>
@@ -7323,7 +7314,7 @@ export default function AnaliseCredito() {
                 {colunasDoResumo.cotacao && <span className="text-right">Melhor cotação</span>}
                 {colunasDoResumo.fundos && <span>Fundos</span>}
                 <span className="text-right">Na etapa</span>
-                <span className="text-right">Ações</span>
+                <span className="invisible text-right min-[1280px]:visible">Ações</span>
               </div>
               )}
               {filtrados.map((l) => (
