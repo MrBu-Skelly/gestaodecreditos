@@ -4,12 +4,13 @@
 // de cada fundo e o tempo na etapa — e abre no card inteiro, que não mudou.
 //
 // SÓ LEITURA DO QUE O CARD JÁ TRAZ. Nada aqui grava, recalcula preço ou muda
-// regra: o valor e o devedor são os campos "Valor negociado (triagem)" e "Ente
-// devedor (triagem)" que o comercial preenche no Kommo; as cotações são as que
-// a precificação já lê (`propostasCadastradas`); a situação do fundo é a
-// etiqueta (`situacaoDoFundo`). O deságio é uma conta de exibição sobre esses
-// dois números, e a tela diz sobre qual base ele é feito.
-import type { ValorDeCampo } from '../../supabase/functions/_shared/cotacaoDoFundo.ts'
+// regra. O valor e o devedor saem, nesta ordem, de onde a casa já os escreve
+// (ver `valorDoCard` e `devedorDoCard`); as cotações são as que a precificação
+// já lê (`propostasCadastradas`); a situação do fundo é a etiqueta
+// (`situacaoDoFundo`). O deságio é uma conta de exibição, e só sobre o valor
+// líquido validado — a mesma base do spread.
+import { lerReais, type ValorDeCampo } from '../../supabase/functions/_shared/cotacaoDoFundo.ts'
+import { liquidoValidadoDasNotas, type NotaComTexto } from '../../supabase/functions/_shared/liquidoDaOportunidade.ts'
 import { FUNDOS_DA_PRECIFICACAO } from '../../supabase/functions/_shared/etiquetasDoFundo.ts'
 import { propostasCadastradas, situacaoDoFundo } from './propostasDoCard'
 import type { KommoLead } from './types'
@@ -129,4 +130,93 @@ export function situacaoDosFundos(card: CardDoResumo): { fundo: string; situacao
     const s = situacaoDoFundo(card, fundo)
     return { fundo, situacao: (s && DO_ATO[s.ato]) || 'sem' }
   })
+}
+
+// ------------------------------------------------------------ valor e devedor
+//
+// AS FONTES, NA ORDEM (revisão de 30/11/2026): a primeira versão lia só os campos
+// de triagem do Kommo, e metade dos cards ficava com "—" — o do Sergio, em Em
+// precificação, não tem triagem nenhuma, mas tem o valor validado e o devedor
+// nas anotações.
+
+type CardComNotas = Pick<KommoLead, 'raw'> & { notas?: readonly NotaComTexto[] | null }
+
+/** De onde veio o valor da linha. */
+export type FonteDoValor = 'oportunidade' | 'cotacao' | 'triagem'
+
+export interface ValorDoCard {
+  reais: number
+  fonte: FonteDoValor
+  /** A dica: o nome do valor e de onde ele saiu. */
+  origem: string
+}
+
+/** As notas da mais nova para a mais antiga (sem data, por último). */
+function maisNovasPrimeiro(notas: readonly NotaComTexto[] | null | undefined): NotaComTexto[] {
+  const t = (n: NotaComTexto) => {
+    const x = Date.parse(String(n.criado_em ?? ''))
+    return Number.isFinite(x) ? x : -Infinity
+  }
+  return [...(notas ?? [])].sort((a, b) => t(b) - t(a))
+}
+
+/**
+ * A base que a pessoa usou na última cotação com spread: a plataforma escreve
+ * "…sobre o valor líquido validado de R$ 149.719,88" na anotação da etiqueta.
+ */
+const RE_BASE_DA_COTACAO = /valor l[ií]quido validado de (R\$\s*[\d.]+,\d{2})/i
+
+/**
+ * O VALOR DO CRÉDITO NA LINHA, da fonte mais confiável que o card tiver:
+ *
+ * 1. o VALOR LÍQUIDO VALIDADO da nota de oportunidade — o mesmo que a janela
+ *    da cotação usa como base do spread (`liquidoValidadoDasNotas`);
+ * 2. a base da última cotação com spread, que a plataforma escreve na
+ *    anotação da etiqueta ("sobre o valor líquido validado de R$ …");
+ * 3. o "Valor negociado (triagem)" do Kommo, que o comercial preenche antes da
+ *    análise — outro número, e a dica diz isso.
+ */
+export function valorDoCard(card: CardComNotas): ValorDoCard | null {
+  const liquido = liquidoValidadoDasNotas(card.notas)
+  if (liquido) {
+    return {
+      reais: liquido.centavos / 100,
+      fonte: 'oportunidade',
+      origem: `Valor líquido validado, da nota de oportunidade${liquido.data ? ` de ${liquido.data}` : ''}`,
+    }
+  }
+  for (const n of maisNovasPrimeiro(card.notas)) {
+    const m = String(n.texto ?? '').match(RE_BASE_DA_COTACAO)
+    const centavos = m ? lerReais(m[1]) : null
+    if (centavos && centavos > 0) {
+      return { reais: centavos / 100, fonte: 'cotacao', origem: 'Valor líquido validado, da anotação da última cotação' }
+    }
+  }
+  const triagem = valorDaTriagem(card)
+  if (triagem !== null) {
+    return { reais: triagem, fonte: 'triagem', origem: 'Valor negociado (triagem), do campo do Kommo — não é o valor validado' }
+  }
+  return null
+}
+
+/** A linha "Ente devedor: …" de uma anotação (a de oportunidade, a do fundo). */
+const RE_ENTE_DEVEDOR = /(?:^|\s)ente devedor\s*:\s*([^\r\n]+)/i
+
+/**
+ * O DEVEDOR NA LINHA: a linha "Ente devedor:" da anotação mais nova que a tiver
+ * (a nota de oportunidade, a resposta do fundo); sem ela, o campo de triagem do
+ * Kommo.
+ */
+export function devedorDoCard(card: CardComNotas): DevedorDaTriagem | null {
+  for (const n of maisNovasPrimeiro(card.notas)) {
+    const m = String(n.texto ?? '').match(RE_ENTE_DEVEDOR)
+    // A LINHA ACABA NO PRÓXIMO RÓTULO quando a nota veio numa linha só ("Ente
+    // Devedor: INSS Valor total atualizado R$ …").
+    const nome = m?.[1].split(/\s+(?:valor|n[ºo°]\.?\s*processo|processo|cedente|nome)\b/i)[0].trim()
+    if (nome) {
+      const p = nome.match(/^(.*?)\s*\(([^()]*)\)\s*$/)
+      return { nome: nomeLegivel((p ? p[1] : nome).trim() || nome), esfera: p ? p[2].trim().toLowerCase() || null : null }
+    }
+  }
+  return devedorDaTriagem(card)
 }

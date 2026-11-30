@@ -214,10 +214,10 @@ import {
 import { formatDataHoraSegundos, formatDateTime, tempoDecorrido } from '@/lib/format'
 import {
   desagio,
-  devedorDaTriagem,
+  devedorDoCard,
   melhorCotacao,
   situacaoDosFundos,
-  valorDaTriagem,
+  valorDoCard,
   type SituacaoNaLinha,
 } from '@/lib/resumoDoCard'
 import { anotacoesDaAnalise, type FichaDoCredito } from '@/lib/anotacaoKommo'
@@ -3706,12 +3706,16 @@ function CardCredito({
   // devedor da triagem, a melhor cotação, os fundos e o tempo na etapa — e os
   // botões. O clique no nome (ou na seta) abre o card inteiro, como era.
   if (resumo && !expandido) {
-    const valor = resumo.valor ? valorDaTriagem(lead) : null
-    const devedor = resumo.valor ? devedorDaTriagem(lead) : null
+    const valorLido = resumo.valor ? valorDoCard(lead) : null
+    const valor = valorLido?.reais ?? null
+    const devedor = resumo.valor ? devedorDoCard(lead) : null
     const melhor = resumo.cotacao ? melhorCotacao(lead) : null
     const fundos = resumo.fundos ? situacaoDosFundos(lead) : []
     const cotaram = fundos.filter((f) => f.situacao === 'cotado').length
-    const d = desagio(melhor?.reais, valor)
+    // O DESÁGIO SÓ SOBRE O VALOR VALIDADO, a base do spread: sobre o valor da
+    // triagem (outro número, de antes da análise) ele enganava — 76% num card
+    // cujo valor atualizado era quase o dobro do da triagem.
+    const d = valorLido && valorLido.fonte !== 'triagem' ? desagio(melhor?.reais, valor) : null
     const abrir = () => setExpandido(true)
     return (
       <article
@@ -3767,12 +3771,16 @@ function CardCredito({
           {resumo.valor && (
             <div className="min-w-0 tabular-nums min-[900px]:text-right">
               {valor !== null ? (
-                <span className="text-corpo text-texto" title="Valor negociado (triagem), do Kommo">
+                <span className="text-corpo text-texto" title={valorLido?.origem}>
                   <span className="mr-[3px] text-texto-3">R$</span>
                   {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {valorLido?.fonte === 'triagem' && <span className="ml-s1 text-xs text-texto-3">(triagem)</span>}
                 </span>
               ) : (
-                <span className="text-texto-3" title="O card não tem o Valor negociado (triagem) no Kommo">
+                <span
+                  className="text-texto-3"
+                  title="O card não tem valor líquido validado (nota de oportunidade ou cotação) nem Valor negociado (triagem) no Kommo"
+                >
                   —
                 </span>
               )}
@@ -3797,7 +3805,7 @@ function CardCredito({
                   <span className="block text-xs text-texto-3">
                     {melhor.fundo}
                     {d !== null && (
-                      <span title="Deságio sobre o Valor negociado (triagem) do Kommo">
+                      <span title="Deságio sobre o valor líquido validado, a mesma base do spread">
                         {' · deságio '}
                         {(d * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
                       </span>
@@ -6767,7 +6775,7 @@ export default function AnaliseCredito() {
   // se ALGUM card da lista os tem (uma coluna inteira de "—" é ruído); os
   // fundos, onde a etapa trabalha com eles (a Remessa e a Em precificação).
   const colunasDoResumo: ColunasDoResumo = {
-    valor: filtrados.some((l) => valorDaTriagem(l) !== null),
+    valor: filtrados.some((l) => valorDoCard(l) !== null || devedorDoCard(l) !== null),
     cotacao: filtrados.some((l) => melhorCotacao(l) !== null),
     fundos: Boolean(abaAtual?.envioAosFundos) || etiquetasDaAba(abaAtual?.key).length > 0,
   }
@@ -7130,17 +7138,20 @@ export default function AnaliseCredito() {
                 parados. Só o que se sabe: a soma diz de quantos cards ela é. */}
             {lista.length > 0 &&
               (() => {
-                const valores = lista.map((l) => valorDaTriagem(l)).filter((v): v is number => v !== null)
+                const valores = lista.map((l) => valorDoCard(l)?.reais ?? null).filter((v): v is number => v !== null)
                 const soma = valores.reduce((t, v) => t + v, 0)
                 const parados = contagemDoFiltro.parados ?? 0
                 return (
                   <p className="mt-s2 flex flex-wrap items-center gap-x-s4 gap-y-s1 text-sm text-texto-2">
                     {valores.length > 0 && (
-                      <span className="tabular-nums" title={`Soma do Valor negociado (triagem) do Kommo: ${soma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}>
+                      <span
+                        className="tabular-nums"
+                        title={`Soma dos valores da coluna "Valor": o líquido validado quando o card o tem, senão o da triagem. Exato: ${soma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
+                      >
                         <strong className="font-semibold text-texto">
                           {soma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 2 })}
                         </strong>{' '}
-                        em valor da triagem
+                        em valor
                         {valores.length < lista.length && (
                           <span className="text-texto-3">
                             {' '}
@@ -7292,21 +7303,29 @@ export default function AnaliseCredito() {
                 pela grade desta caixa (as linhas usam `subgrid`). No celular,
                 cada linha empilha o nome, os números e os botões. */}
             <div
-              className="overflow-hidden rounded-cartao border border-borda bg-superficie min-[900px]:grid min-[900px]:[grid-template-columns:var(--colunas-da-etapa)]"
+              // SEM `overflow-hidden` (revisão de 30/11/2026): ele recortava os menus que
+              // abrem do card ("Escolher proposta", as etiquetas, o "+" das
+              // propostas). Os cantos arredondados ficam na primeira e na última
+              // linha, que é o que o recorte fazia.
+              className="rounded-cartao border border-borda bg-superficie min-[900px]:grid min-[900px]:[grid-template-columns:var(--colunas-da-etapa)] [&>*:first-child]:rounded-t-cartao [&>*:last-child]:rounded-b-cartao"
               style={{ '--colunas-da-etapa': gradeDoResumo } as CSSProperties}
             >
+              {/* O CABEÇALHO SÓ COM LINHAS FECHADAS: com "Abrir todos", nenhuma linha
+                  dá largura às colunas, e os rótulos ficavam espremidos à direita. */}
+              {!abertura.aberto && (
               <div
                 aria-hidden
                 className="hidden border-b border-borda bg-superficie-2 px-s3 py-[9px] text-xs font-medium text-texto-2 min-[900px]:col-span-full min-[900px]:grid min-[900px]:grid-cols-subgrid min-[900px]:gap-x-s4"
               >
                 <span />
                 <span>Credor · processo</span>
-                {colunasDoResumo.valor && <span className="text-right">Valor (triagem) · devedor</span>}
+                {colunasDoResumo.valor && <span className="text-right">Valor · devedor</span>}
                 {colunasDoResumo.cotacao && <span className="text-right">Melhor cotação</span>}
                 {colunasDoResumo.fundos && <span>Fundos</span>}
                 <span className="text-right">Na etapa</span>
                 <span className="text-right">Ações</span>
               </div>
+              )}
               {filtrados.map((l) => (
                 <CardCredito
                   key={l.kommo_lead_id}
