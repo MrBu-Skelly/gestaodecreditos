@@ -189,7 +189,7 @@ export function useApensosManager(parentField: ParentField) {
         title={aberto ? 'Ocultar os apensos' : 'Ver os apensos deste processo'}
         // A pílula neutra da amostra (`.pill-btn`), com os 24px de alvo: é o
         // único jeito de abrir a lista de apensos na tabela.
-        className="inline-flex min-h-[24px] shrink-0 items-center gap-s0.5 whitespace-nowrap rounded-full bg-superficie-3 px-s2 text-xs font-semibold text-texto-2 ring-1 ring-inset ring-borda transition-colors hover:text-marca-texto focus:outline-none focus-visible:ring-2 focus-visible:ring-anel"
+        className="inline-flex min-h-[24px] shrink-0 items-center gap-s0.5 whitespace-nowrap rounded-selo bg-superficie-3 px-s2 text-xs font-medium text-texto-2 ring-1 ring-inset ring-borda transition-colors hover:text-marca-texto focus:outline-none focus-visible:ring-2 focus-visible:ring-anel"
       >
         {/* O NOME AO LADO DO NÚMERO (revisão UX em equipe, 20/10/2026): só "1 ⌄"
             não dizia o que contava, e quem chegava não sabia que dali abria a
@@ -293,7 +293,7 @@ export function useApensosManager(parentField: ParentField) {
     return (
       <tr className="bg-superficie-2">
         <td colSpan={colSpan} className="px-s4 py-s3">
-          <div className="font-display mb-s2 text-xs font-bold uppercase tracking-wider text-texto-3">
+          <div className="font-display mb-s2 text-xs font-semibold uppercase tracking-wider text-texto-3">
             Apensos
           </div>
           {cartoes(parentId, 'Nenhum apenso vinculado a este registro.')}

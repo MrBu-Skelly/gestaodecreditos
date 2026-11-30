@@ -45,20 +45,25 @@
     --verde-600: 20 122 67; /* #147a43 */
 
     /* ---- neutros ---- */
-    --papel: 248 245 239; /* #f8f5ef  amostra --bg */
-    --superficie: 255 255 255; /* #ffffff  --surface */
-    --superficie-2: 252 251 248; /* #fcfbf8  --surface-2 (cabeçalho de tabela, linha em foco) */
-    --superficie-3: 243 239 231; /* #f3efe7  --surface-3 (hover, trilho do segmentado) */
-    --borda: 232 226 214; /* #e8e2d6  --border (divisórias, cartões) */
-    --borda-forte: 214 205 189; /* #d6cdbd  --border-strong (botão secundário, separador) */
+    /* O REFINO VISUAL (30/11/2026, aprovado pelo dono): os neutros "pedra" no
+       lugar do papel quente — quase sem matiz, com um fio de calor para não
+       romper com a marca. O papel (#f8f5ef) amarelava a tela inteira e dava um
+       ar de aplicativo; a pedra deixa o azul da marca e as cores de estado
+       como as únicas cores da tela. */
+    --papel: 245 245 242; /* #f5f5f2  fundo da página */
+    --superficie: 255 255 255; /* #ffffff  cartão, janela, campo */
+    --superficie-2: 250 250 248; /* #fafaf8  cabeçalho de tabela, linha sob o mouse */
+    --superficie-3: 239 239 235; /* #efefeb  hover de botão, trilho do segmentado */
+    --borda: 227 227 222; /* #e3e3de  divisórias, cartões */
+    --borda-forte: 207 207 200; /* #cfcfc8  botão secundário, separador */
     /* NÃO ESTÁ NA AMOSTRA. A borda do campo da amostra (--border-strong) dá
        1,6:1 sobre o branco, e um campo vazio precisa de 3:1 para ser visto como
        campo (WCAG 1.4.11). Mesmo matiz quente, só mais escuro: 3,4:1 no branco,
        3,1:1 no papel. */
-    --borda-controle: 148 139 123; /* #948b7b */
-    --texto: 23 32 43; /* #17202b  --text   16,4:1 no branco */
-    --texto-2: 68 80 99; /* #445063  --text-2  8,2:1 */
-    --texto-3: 98 109 126; /* #626d7e  --text-3  5,2:1 (4,6:1 na superfície 3) — o cinza mais claro para texto */
+    --borda-controle: 140 140 132; /* #8c8c84  3,4:1 no branco, 3,1:1 no fundo */
+    --texto: 15 23 32; /* #0f1720  18:1 no branco */
+    --texto-2: 74 83 97; /* #4a5361  7,6:1 */
+    --texto-3: 94 103 118; /* #5e6776  5,6:1 (4,9:1 na superfície 3) — o cinza mais claro para texto */
     --veu: 9 16 26; /* #09101a  o fundo escurecido atrás das janelas (amostra .overlay) */
 
     /* ---- marca (papéis; apontam para a escala) ---- */
@@ -71,17 +76,24 @@
     --anel: var(--brand-500); /* --ring: o anel de foco */
 
     /* ---- menu lateral ---- */
-    --nav-fundo: var(--brand-900); /* --nav-bg */
-    --nav-fundo-2: 6 55 95; /* #06375f  --nav-bg-2 */
-    --nav-texto: 201 220 238; /* #c9dcee  --nav-text */
-    --nav-apagado: 143 176 207; /* #8fb0cf  --nav-muted (títulos das seções) */
-    --nav-ativo: 11 74 122; /* #0b4a7a  --nav-active (item aceso) */
+    /* O MENU NUM NAVY MAIS FECHADO (refino visual, 30/11/2026): o navy da
+       apresentação (#042c53) puxado para o grafite. Continua azul da casa, mas
+       recua: quem tem cor na tela é o conteúdo. */
+    --nav-fundo: 8 25 43; /* #08192b */
+    --nav-fundo-2: 12 32 54; /* #0c2036 */
+    --nav-texto: 195 211 228; /* #c3d3e4 */
+    --nav-apagado: 127 151 176; /* #7f97b0  títulos das seções */
+    --nav-ativo: 18 48 77; /* #12304d  item aceso */
     /* NÃO ESTÁ NA AMOSTRA (auditoria visual, 03/10/2026). O anel de foco do
        menu: o `--anel` (#0b81c5) dava 3,2:1 sobre o navy, e quem anda pelo
        teclado perdia o lugar. Este é o brand-300 do claro, igual nos dois
        temas: 7:1. */
     --nav-foco: 134 202 234; /* #86caea */
-    --acento: var(--verde-400); /* --accent: a barra do item aceso */
+    /* A BARRA DO ITEM ACESO EM AZUL (refino visual, 30/11/2026): o verde fica
+       reservado para "positivo" (cotado, pago, aprovado). O brand-400 e não o
+       500: sobre o navy, o 500 dava 4,2:1 e o título da seção acesa usa esta
+       cor como texto. */
+    --acento: 64 171 220; /* #40abdc */
 
     /* ---- estados: texto, fundo pálido, preenchido, borda ---- */
     --sucesso: 19 108 60; /* #136c3c  --success */
@@ -101,13 +113,19 @@
     --info-borda: 191 220 239; /* #bfdcef */
 
     /* ---- raios e sombras ---- */
-    --raio-controle: 8px; /* botão, item de menu, aba do segmentado */
-    --raio-campo: 10px; /* --radius: campo, caixa de aviso */
-    --raio-cartao: 14px; /* --radius-lg: cartão, tabela, painel */
-    --raio-janela: 16px; /* janela (modal) */
-    --raio-flutuante: 12px; /* menu suspenso, o "?", aviso flutuante, aviso de versão */
-    --sombra-1: 0 1px 2px rgb(23 32 43 / 0.06), 0 1px 1px rgb(23 32 43 / 0.03);
-    --sombra-2: 0 6px 20px rgb(23 32 43 / 0.08), 0 1px 3px rgb(23 32 43 / 0.05);
+    /* RAIOS MENORES (refino visual, 30/11/2026): eram 8/10/14/16/12. Canto
+       pequeno é o que se espera de ferramenta financeira; o canto largo lia
+       como aplicativo de consumo. */
+    --raio-selo: 4px; /* selo de estado, contagem */
+    --raio-controle: 6px; /* botão, item de menu, aba do segmentado, chip */
+    --raio-campo: 6px; /* campo, caixa de aviso */
+    --raio-cartao: 8px; /* cartão, tabela, painel */
+    --raio-janela: 12px; /* janela (modal) */
+    --raio-flutuante: 8px; /* menu suspenso, o "?", aviso flutuante, aviso de versão */
+    /* O CARTÃO SEM SOMBRA (refino visual): quem o separa do fundo é a borda de
+       1px. A sombra fica para o que flutua (menu, aviso, janela). */
+    --sombra-1: 0 0 #0000;
+    --sombra-2: 0 8px 24px rgb(15 23 32 / 0.1), 0 1px 3px rgb(15 23 32 / 0.06);
     --sombra-3: 0 24px 60px rgb(10 20 35 / 0.22);
 
     /* ---- o aviso flutuante (toast): o ícone de cada tipo ----
@@ -225,16 +243,17 @@
     --verde-500: 31 167 91; /* #1fa75b */
     --verde-600: 111 212 156; /* #6fd49c  --success */
 
-    --papel: 13 20 29; /* #0d141d  --bg */
-    --superficie: 20 29 41; /* #141d29  --surface */
-    --superficie-2: 23 33 46; /* #17212e  --surface-2 */
-    --superficie-3: 29 40 54; /* #1d2836  --surface-3 */
-    --borda: 37 50 68; /* #253244  --border */
-    --borda-forte: 51 67 90; /* #33435a  --border-strong */
-    --borda-controle: 107 122 144; /* #6b7a90  derivado: 3:1 na superfície e no papel */
-    --texto: 232 238 245; /* #e8eef5  --text */
-    --texto-2: 180 192 207; /* #b4c0cf  --text-2 */
-    --texto-3: 147 161 180; /* #93a1b4  --text-3 */
+    /* Refino visual (30/11/2026): grafite quase neutro, um pouco menos azul. */
+    --papel: 11 15 20; /* #0b0f14 */
+    --superficie: 17 22 29; /* #11161d */
+    --superficie-2: 20 26 34; /* #141a22 */
+    --superficie-3: 26 33 43; /* #1a212b */
+    --borda: 35 44 56; /* #232c38 */
+    --borda-forte: 49 60 75; /* #313c4b */
+    --borda-controle: 107 119 137; /* #6b7789  4:1 na superfície */
+    --texto: 230 234 240; /* #e6eaf0 */
+    --texto-2: 174 183 196; /* #aeb7c4 */
+    --texto-3: 138 148 163; /* #8a94a3 */
     --veu: 2 5 10; /* #02050a  derivado: o véu da amostra (#09101a) some sobre o papel escuro */
 
     --marca: 22 119 181; /* #1677b5  --brand: 4,8:1 com texto branco */
@@ -249,13 +268,13 @@
        visual, 03/10/2026, E1): aquele era quase o papel (#0d141d), e o menu se
        "derretia" na página. Com a borda à direita do menu, ele se separa do
        conteúdo sem precisar de sombra. */
-    --nav-fundo: 15 30 46; /* #0f1e2e */
-    --nav-fundo-2: 15 30 46; /* #0f1e2e  --nav-bg-2 */
+    --nav-fundo: 18 27 38; /* #121b26  um degrau acima do papel, para o menu não se derreter nele */
+    --nav-fundo-2: 18 27 38; /* #121b26 */
     --nav-texto: 201 220 238; /* #c9dcee  igual */
     --nav-apagado: 143 176 207; /* #8fb0cf  igual */
-    --nav-ativo: 21 50 77; /* #15324d  --nav-active */
+    --nav-ativo: 24 40 58; /* #18283a */
     --nav-foco: 134 202 234; /* #86caea  igual */
-    --acento: 46 204 113; /* #2ecc71  igual */
+    --acento: 64 171 220; /* #40abdc  igual ao claro */
 
     --sucesso: 111 212 156; /* #6fd49c */
     --sucesso-fundo: 18 48 31; /* #12301f */
@@ -352,6 +371,13 @@
        `corpo`. O <html> continua em 12px (ver acima): o que muda é só o texto
        que não declara tamanho, que antes herdava os 12px da raiz. */
     @apply bg-papel text-corpo text-texto antialiased;
+  }
+
+  /* NÚMERO EM TABELA ALINHA EM COLUNA (refino visual, 30/11/2026): algarismos
+     de largura igual em toda tabela, sem depender de cada célula pedir
+     `tabular-nums`. Valores, datas e percentuais ficam um sob o outro. */
+  table {
+    font-variant-numeric: tabular-nums;
   }
 
   /* Até selecionar texto tem a cor da casa. */

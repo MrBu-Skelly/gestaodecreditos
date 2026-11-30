@@ -6,7 +6,7 @@
 // ícone — e os componentes de ui/ são de toda a plataforma, com outra frente
 // cuidando deles. Tudo aqui é só apresentação: nenhuma peça busca ou grava dado.
 import type { ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, Clock, Info, X, Check } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, Info, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Badge } from '@/components/ui/Badge'
 import { CampoDeBusca as CampoDeBuscaComum, BarraDaLista } from '@/components/ui/CampoDeBusca'
@@ -219,11 +219,11 @@ export function TituloDoGrupo({
   tom?: 'neutro' | 'perigo' | 'aviso'
 }) {
   return (
-    <h2 className="font-display mb-s3 flex items-center gap-s2 text-sm font-bold uppercase tracking-wide text-texto-2">
+    <h2 className="font-display mb-s3 flex items-center gap-s2 text-sm font-semibold uppercase tracking-wide text-texto-2">
       {titulo}
       <span
         className={cn(
-          'rounded-full px-s2 py-s0.5 text-xs font-bold normal-case tabular-nums tracking-normal',
+          'rounded-selo px-s2 py-s0.5 text-xs font-bold normal-case tabular-nums tracking-normal',
           tom === 'perigo'
             ? 'bg-perigo-fundo text-perigo'
             : tom === 'aviso'
@@ -266,11 +266,11 @@ export function CabecalhoDaFicha({
 }) {
   return (
     <div className="min-w-0">
-      <p className="font-display text-xs font-bold uppercase tracking-wider text-marca-texto">
+      <p className="font-display text-xs font-semibold uppercase tracking-wider text-marca-texto">
         {etiqueta}
       </p>
       <div className="mt-s0.5 flex items-center gap-s1">
-        <h2 className="font-display min-w-0 break-words text-lg font-extrabold tabular-nums tracking-tight text-texto">
+        <h2 className="font-display min-w-0 break-words text-lg font-semibold tabular-nums tracking-tight text-texto">
           {titulo}
         </h2>
         {acao}
@@ -284,7 +284,7 @@ export function CabecalhoDaFicha({
 export function TituloDaSecao({ children, acao }: { children: ReactNode; acao?: ReactNode }) {
   return (
     <div className="mb-s2 mt-s5 flex items-center justify-between gap-s3 first:mt-0">
-      <h3 className="font-display text-xs font-bold uppercase tracking-wider text-texto-3">
+      <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-texto-3">
         {children}
       </h3>
       {acao}
@@ -340,7 +340,7 @@ export function CartaoDeValor({ rotulo, valor }: { rotulo: string; valor: ReactN
     // Partes para a segunda tela.
     <div className="min-w-0 rounded-campo bg-papel px-s3 py-s3 sm:px-s4">
       <p className="text-sm font-medium text-texto-2 sm:text-corpo">{rotulo}</p>
-      <p className="font-display mt-s0.5 break-words text-lg font-bold tabular-nums tracking-tight text-texto sm:text-xl">
+      <p className="font-display mt-s0.5 break-words text-lg font-semibold tabular-nums tracking-tight text-texto sm:text-xl">
         {valor}
       </p>
     </div>
@@ -365,21 +365,32 @@ export function SeloExpectativa({
 }) {
   const tom = tomDaExpectativa(data, hoje, limiteAlerta)
   if (!tom) return <span className="text-texto-2">—</span>
-  const icone =
-    tom === 'vencida' ? (
-      <X className="h-[12px] w-[12px]" aria-hidden="true" />
-    ) : tom === 'alerta' ? (
-      <Clock className="h-[12px] w-[12px]" aria-hidden="true" />
-    ) : (
-      <Check className="h-[12px] w-[12px]" aria-hidden="true" />
+  // A COR SÓ ONDE IMPORTA (refino visual, 30/11/2026, aprovado pelo dono): o
+  // selo cheio em toda linha — verde na folga, vermelho na vencida — pintava a
+  // tabela inteira, e 16 de 35 linhas vermelhas viravam ruído. Agora a folga é
+  // a data simples; a vencida, a data em vermelho com o "×"; e só o que vence
+  // em breve (a que ainda dá para agir) ganha o selo âmbar.
+  if (tom === 'folga') {
+    return (
+      <span title={DICA_EXPECTATIVA[tom]} className="tabular-nums text-texto-2">
+        {formatDate(data)}
+        <span className="sr-only"> — {DICA_EXPECTATIVA[tom]}</span>
+      </span>
     )
+  }
+  if (tom === 'vencida') {
+    return (
+      <span title={DICA_EXPECTATIVA[tom]} className="inline-flex items-center gap-1 tabular-nums text-perigo">
+        <X className="h-[12px] w-[12px]" aria-hidden="true" />
+        {formatDate(data)}
+        <span className="sr-only"> — {DICA_EXPECTATIVA[tom]}</span>
+      </span>
+    )
+  }
   return (
     <span title={DICA_EXPECTATIVA[tom]}>
-      <Badge
-        tone={tom === 'vencida' ? 'red' : tom === 'alerta' ? 'yellow' : 'green'}
-        className="gap-1 tabular-nums"
-      >
-        {icone}
+      <Badge tone="yellow" className="gap-1 tabular-nums">
+        <Clock className="h-[12px] w-[12px]" aria-hidden="true" />
         {formatDate(data)}
         <span className="sr-only"> — {DICA_EXPECTATIVA[tom]}</span>
       </Badge>
@@ -399,7 +410,7 @@ export function SecaoDoFormulario({
 }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="font-display mb-3 p-0 text-xs font-bold uppercase tracking-wider text-texto-3">
+      <legend className="font-display mb-3 p-0 text-xs font-semibold uppercase tracking-wider text-texto-3">
         {titulo}
       </legend>
       {children}

@@ -562,7 +562,7 @@ export function MultiCombobox({
           {escolhidas.map((o) => (
             <span
               key={o.id}
-              className="inline-flex h-[24px] items-center gap-s1 rounded-full bg-marca-leve pl-s2 pr-s0.5 text-xs font-semibold text-marca-texto ring-1 ring-inset ring-marca-suave"
+              className="inline-flex h-[24px] items-center gap-s1 rounded-selo bg-marca-leve pl-s2 pr-s0.5 text-xs font-medium text-marca-texto ring-1 ring-inset ring-marca-suave"
             >
               {o.titulo}
               <button

@@ -1316,7 +1316,7 @@ function ProcessoParalisado({
         <SeloDoVinculo info={info} />
         <span
           className={cn(
-            'inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-full px-s2 text-xs font-semibold ring-1 ring-inset',
+            'inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-selo px-s2 text-xs font-medium ring-1 ring-inset',
             cor.selo,
           )}
         >

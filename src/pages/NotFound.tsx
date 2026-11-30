@@ -19,7 +19,7 @@ export default function NotFound() {
         <div className="mx-auto mb-s2 grid h-[52px] w-[52px] place-items-center rounded-cartao bg-marca-suave text-marca-texto">
           <Compass className="h-[20px] w-[20px]" aria-hidden />
         </div>
-        <h1 className="font-display text-lg font-bold text-texto">Página não encontrada</h1>
+        <h1 className="font-display text-lg font-semibold text-texto">Página não encontrada</h1>
         <p className="mx-auto mt-s1 max-w-[420px] text-corpo text-texto-2">
           O endereço acessado não existe ou foi movido. Confira o link ou volte para o início.
         </p>

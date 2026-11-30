@@ -1011,7 +1011,7 @@ export function Assistente({
             icon={<Menu className="h-[16px] w-[16px]" />}
             onClick={() => setHistoricoAberto((v) => !v)}
           />
-          <p className="flex min-w-0 flex-1 items-center gap-[8px] font-display text-corpo font-bold text-texto">
+          <p className="flex min-w-0 flex-1 items-center gap-[8px] font-display text-corpo font-semibold text-texto">
             <Sparkles className="h-[16px] w-[16px] shrink-0 text-marca-texto" />
             <span className="truncate">Assistente de dados</span>
           </p>
@@ -1050,7 +1050,7 @@ export function Assistente({
             )}
           >
             <div className="flex items-center gap-[6px] px-s2 pb-[6px] pt-s2">
-              <p className="min-w-0 flex-1 font-display text-corpo font-bold text-texto">
+              <p className="min-w-0 flex-1 font-display text-corpo font-semibold text-texto">
                 Conversas
               </p>
               <Button
@@ -1140,7 +1140,7 @@ export function Assistente({
                   <div className="mx-auto mb-s2 flex h-[48px] w-[48px] items-center justify-center rounded-cartao bg-marca-suave text-marca-texto">
                     <Sparkles className="h-[20px] w-[20px]" />
                   </div>
-                  <p className="font-display text-xl font-extrabold text-texto">
+                  <p className="font-display text-xl font-semibold text-texto">
                     Olá{primeiroNome ? `, ${primeiroNome}` : ''}!
                   </p>
                   {/* A FRASE DE APOIO diz o que ele sabe responder antes das
@@ -1534,7 +1534,7 @@ export function Assistente({
                     >
                       <p
                         id="assistente-skills-titulo"
-                        className="px-s2 pb-s1 pt-s1.5 font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-3"
+                        className="px-s2 pb-s1 pt-s1.5 font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-3"
                       >
                         Skills desta conversa
                       </p>

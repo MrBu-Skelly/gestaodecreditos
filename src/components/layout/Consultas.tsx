@@ -366,10 +366,10 @@ function JanelaDasNovidades({ onFechar }: { onFechar: () => void }) {
           <Icone className="h-[32px] w-[32px]" aria-hidden />
         </div>
         <div className="px-s8 pt-s2">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-3">
+          <p className="font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-3">
             Novidades · {i + 1} de {NOVIDADES.length}
           </p>
-          <h2 id={tituloId} className="font-display mb-s2 mt-s1 text-xl font-extrabold text-texto">
+          <h2 id={tituloId} className="font-display mb-s2 mt-s1 text-xl font-semibold text-texto">
             {passo.titulo}
           </h2>
           <p className="mx-auto max-w-[400px] text-corpo text-texto-2">{passo.texto}</p>

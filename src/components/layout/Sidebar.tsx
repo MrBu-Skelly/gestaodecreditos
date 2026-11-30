@@ -276,7 +276,7 @@ export function Sidebar({
         </div>
         {!recolhido && (
           <div className="min-w-0">
-            <p className="font-display text-xl font-extrabold leading-[22px] tracking-tight text-white">
+            <p className="font-display text-xl font-semibold leading-[22px] tracking-tight text-white">
               Credijuris
             </p>
             <p className="text-xs text-nav-apagado">Gestão de créditos</p>
@@ -317,7 +317,7 @@ export function Sidebar({
                   ) : (
                     <p
                       className={cn(
-                        'font-display px-s3 pb-s2 text-xs font-bold uppercase tracking-[0.06em]',
+                        'font-display px-s3 pb-s2 text-xs font-semibold uppercase tracking-[0.06em]',
                         sectionActive ? 'text-acento' : 'text-nav-apagado',
                       )}
                     >

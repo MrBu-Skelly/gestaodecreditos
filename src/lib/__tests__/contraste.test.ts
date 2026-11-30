@@ -207,12 +207,12 @@ describe.each(TEMAS)('contraste dos tokens no $nome (index.css)', ({ vars, texto
 describe('a régua e a leitura dos blocos', () => {
   it('lê os tokens de verdade (senão o teste não está testando nada)', () => {
     expect(CLARO.size).toBeGreaterThan(40)
-    expect(rgb('texto')).toEqual([23, 32, 43])
+    expect(rgb('texto')).toEqual([15, 23, 32])
     // Os papéis da marca apontam para a escala, e a referência é seguida.
     expect(rgb('marca')).toEqual(rgb('brand-600'))
     // O escuro foi lido, e é outro.
     expect(SO_ESCURO.size).toBeGreaterThan(40)
-    expect(rgbEm(ESCURO, 'texto')).toEqual([232, 238, 245])
+    expect(rgbEm(ESCURO, 'texto')).toEqual([230, 234, 240])
     expect(rgbEm(ESCURO, 'papel')).not.toEqual(rgb('papel'))
   })
 
@@ -316,7 +316,7 @@ describe('os tokens chegam inteiros às classes', () => {
     // O navy da amostra (#0a1622) era quase o papel (#0d141d): 1,01:1. Agora,
     // 1,1:1 — com a borda à direita do menu, é o que basta para separar.
     expect(contraste(rgbEm(ESCURO, 'nav-fundo'), rgbEm(ESCURO, 'papel'))).toBeGreaterThan(1.08)
-    expect(rgbEm(ESCURO, 'nav-fundo')).toEqual([15, 30, 46])
+    expect(rgbEm(ESCURO, 'nav-fundo')).toEqual([18, 27, 38])
     // O anel do menu é o mesmo nos dois temas.
     expect(rgbEm(ESCURO, 'nav-foco')).toEqual(rgb('nav-foco'))
   })

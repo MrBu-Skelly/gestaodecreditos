@@ -63,7 +63,7 @@ export default function Login() {
       {/* O RAIO DE JANELA (16px, §0.3): o `rounded-[18px]` de antes era um raio
           fora da escala. No escuro, o anel claro do nível 2 (§0.4). */}
       <div className="w-[min(400px,calc(100vw-32px))] rounded-janela border border-borda bg-superficie p-s8 shadow-nivel-2 dark:ring-1 dark:ring-white/[0.06]">
-        <h2 className="mb-s4 font-display text-xl font-extrabold tracking-tight text-texto">
+        <h2 className="mb-s4 font-display text-xl font-semibold tracking-tight text-texto">
           Acessar o sistema
         </h2>
 

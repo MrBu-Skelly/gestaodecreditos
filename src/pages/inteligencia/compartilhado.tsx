@@ -186,7 +186,7 @@ export function SeloAmostra({
       aria-label={`${rotulo} · n=${n}. ${explicacao}`}
       className={cn(
         // NAS MEDIDAS DA `Badge` (§0.8, revisão visual 2): 20px, contorno por dentro.
-        'inline-flex h-[20px] shrink-0 items-center gap-s1 whitespace-nowrap rounded-full px-s2 text-xs font-semibold ring-1 ring-inset dark:ring-opacity-50',
+        'inline-flex h-[20px] shrink-0 items-center gap-s1 whitespace-nowrap rounded-selo px-s2 text-xs font-medium ring-1 ring-inset dark:ring-opacity-50',
         cor,
       )}
     >
@@ -261,7 +261,7 @@ export function Painel({
     <section className={cn('min-w-0 rounded-cartao border border-borda bg-superficie shadow-nivel-1 dark:shadow-none', className)}>
       <div className="flex flex-wrap items-start justify-between gap-s3 px-s5 pb-s2 pt-s4">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-s2 font-display text-lg font-bold text-texto">{titulo}</h3>
+          <h3 className="flex items-center gap-s2 font-display text-lg font-semibold text-texto">{titulo}</h3>
           {apoio && <p className="mt-s0.5 text-corpo text-texto-2">{apoio}</p>}
         </div>
         {acao}
@@ -308,10 +308,17 @@ export function BlocoGrupo({
  * amostra): âmbar para o que pede atenção, vermelho para o que passou do ponto.
  */
 export function CartaoNumero({
-  rotulo, valor, icone, dica, sub, tom, to, tituloDoLink, menor = false,
+  rotulo, valor, exato, icone, dica, sub, tom, to, tituloDoLink, menor = false,
 }: {
   rotulo: string
   valor: ReactNode
+  /**
+   * O VALOR EXATO, na dica do número (refino visual, 30/11/2026): o cartão
+   * mostra o dinheiro curto ("R$ 2,34 mi") e o exato fica a um passar do
+   * mouse — a regra de toda a plataforma (indicador curto, tabela com
+   * centavos).
+   */
+  exato?: string
   icone?: ReactNode
   dica?: string
   sub?: ReactNode
@@ -327,12 +334,7 @@ export function CartaoNumero({
    */
   menor?: boolean
 }) {
-  const placa =
-    tom === 'perigo'
-      ? 'bg-perigo-fundo text-perigo'
-      : tom === 'aviso'
-        ? 'bg-aviso-fundo text-aviso'
-        : 'bg-marca-leve text-marca-texto'
+  void icone
   const cartao = (
     // A FAIXA DE ESTADO é a do Card de ui/ (auditoria visual, C5): uma barra
     // interna de 3px, recortada pelo canto. O `border-l-4` de antes curvava
@@ -351,19 +353,19 @@ export function CartaoNumero({
         to && 'transition group-hover:border-marca-viva group-hover:shadow-nivel-2',
       )}
     >
+      {/* SEM A PLACA DO ÍCONE (refino visual, 30/11/2026): era decoração — o
+          rótulo já diz o que o número é. O tom continua na faixa à esquerda. */}
       <div className="flex min-w-0 items-center gap-s2">
-        {icone && (
-          <span className={cn('grid h-[28px] w-[28px] shrink-0 place-items-center rounded-controle', placa)} aria-hidden>
-            {icone}
-          </span>
-        )}
-        <span className="min-w-0 text-corpo font-medium text-texto-2">{rotulo}</span>
+        <span className="min-w-0 text-sm font-medium text-texto-2">{rotulo}</span>
         {dica && <Dica texto={dica} focavel={!to} />}
       </div>
       {/* NA FONTE DO CORPO, como o `.kpi-v` da amostra, e não na de display:
           o espaço do "R$ 7.075.026,00" na Plus Jakarta tem 3px, e o valor se
           lia "R$7.075.026,00". */}
-      <div className={cn('font-bold tabular-nums tracking-tight text-texto', menor ? 'shrink-0 text-xl' : 'text-2xl')}>
+      <div
+        title={exato}
+        className={cn('font-semibold tabular-nums tracking-tight text-texto', menor ? 'shrink-0 text-xl' : 'text-2xl')}
+      >
         {valor}
       </div>
       {sub && <div className="text-xs text-texto-3">{sub}</div>}

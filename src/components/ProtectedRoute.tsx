@@ -47,7 +47,7 @@ function AcessoDesativado() {
         <div className="grid h-[52px] w-[52px] place-items-center rounded-[16px] bg-perigo-fundo text-perigo">
           <ShieldOff className="h-[22px] w-[22px]" aria-hidden />
         </div>
-        <h1 className="font-display text-xl font-extrabold tracking-tight text-texto">
+        <h1 className="font-display text-xl font-semibold tracking-tight text-texto">
           Acesso desativado
         </h1>
         <p className="text-corpo text-texto-2">

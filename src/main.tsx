@@ -7,19 +7,12 @@ import { AuthProvider } from './contexts/AuthContext'
 import { ToastProvider } from './components/ui/Toast'
 import { JanelaDeDescarte } from './components/layout/JanelaDeDescarte'
 import { TituloDaAba } from './components/layout/TituloDaAba'
-// TIPOGRAFIA DA CASA — duas fontes, cada uma no que faz melhor:
-//
-//   Plus Jakarta Sans (display) — títulos, números grandes, marca. Geométrica
-//     e de contraste alto: é a que ecoa o desenho do wordmark "credijuris".
-//   Figtree (corpo) — tabelas, formulários, texto. Geométrica também, para
-//     casar com a de display, mas com altura-x generosa, que é o que mantém
-//     legibilidade nos 13px das listagens densas.
-//
-// VARIÁVEIS e EMBUTIDAS no bundle: um arquivo por família cobre todos os pesos,
-// e nada depende de fonts.googleapis.com — o @import externo que havia aqui
-// falhava em silêncio (rede lenta ou bloqueada) e derrubava o app no Segoe UI.
-import '@fontsource-variable/plus-jakarta-sans'
-import '@fontsource-variable/figtree'
+// TIPOGRAFIA DA CASA (refino visual, 30/11/2026): a Inter, uma família só, com
+// o eixo óptico (opsz) — o desenho se ajusta ao tamanho: mais fechado no título,
+// mais aberto no texto de 12px. VARIÁVEL e EMBUTIDA no bundle: um arquivo cobre
+// todos os pesos, e nada depende de fonts.googleapis.com (o @import externo que
+// havia aqui falhava em silêncio e derrubava o app no Segoe UI).
+import '@fontsource-variable/inter/opsz.css'
 import './index.css'
 import { iniciarTema } from './lib/tema'
 

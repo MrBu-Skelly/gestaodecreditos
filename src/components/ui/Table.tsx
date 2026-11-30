@@ -50,7 +50,10 @@ export function THead({ children }: { children: ReactNode }) {
     // FIXO NO TOPO AO ROLAR (auditoria visual, C4): em listas de 49 a 80
     // linhas, o cabeçalho sumia. A linha de baixo é sombra, e não borda: com
     // `border-collapse`, a borda de um `sticky` não acompanha.
-    <thead className="sticky top-0 z-cabecalho bg-superficie-2 font-display text-left text-xs font-bold uppercase tracking-[0.06em] text-texto-3 shadow-[inset_0_-1px_0_rgb(var(--borda))]">
+    // SEM CAIXA ALTA (refino visual, 30/11/2026): o rótulo em minúsculas, 12px,
+    // peso médio e no cinza secundário, como nas ferramentas financeiras de
+    // referência. A caixa alta espaçada gritava mais que os dados embaixo.
+    <thead className="sticky top-0 z-cabecalho bg-superficie-2 text-left text-xs font-medium text-texto-2 shadow-[inset_0_-1px_0_rgb(var(--borda))]">
       {children}
     </thead>
   )
@@ -70,7 +73,7 @@ export function TH({
   numero?: boolean
 }) {
   return (
-    <th colSpan={colSpan} className={cn('px-s4 py-[10px] font-bold', numero && 'text-right', className)}>
+    <th colSpan={colSpan} className={cn('whitespace-nowrap px-s4 py-[10px] font-medium', numero && 'text-right', className)}>
       {children}
     </th>
   )
@@ -239,7 +242,7 @@ export function EmptyState({
         {icon ?? <Inbox />}
       </div>
       <div className="max-w-md">
-        <p className="font-display text-lg font-bold text-texto">{title}</p>
+        <p className="font-display text-lg font-semibold text-texto">{title}</p>
         {description && (
           <p className="mt-1 text-corpo text-texto-2">{description}</p>
         )}
@@ -312,7 +315,7 @@ export function ErrorState({
       <div className="mb-1 grid h-16 w-16 place-items-center rounded-cartao bg-perigo-fundo text-perigo">
         <AlertTriangle className="h-7 w-7" aria-hidden />
       </div>
-      <p className="font-display text-lg font-bold text-perigo">Não foi possível carregar os dados.</p>
+      <p className="font-display text-lg font-semibold text-perigo">Não foi possível carregar os dados.</p>
       {message && <p className="max-w-md text-corpo text-texto-2">{message}</p>}
       {onRetry && (
         <Button

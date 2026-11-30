@@ -171,7 +171,7 @@ export function DrawerField({
           plataforma, e justamente o que diz ao usuário qual campo ele está
           lendo. O texto-3 é o cinza mais claro que os tokens permitem para
           texto, e continua secundário diante do valor, que é `texto`. */}
-      <dt className="text-xs font-semibold uppercase tracking-wide text-texto-3">
+      <dt className="text-xs font-medium text-texto-3">
         {label}
       </dt>
       <dd className="mt-0.5 text-corpo text-texto">{children ?? '—'}</dd>
@@ -191,7 +191,7 @@ export function DrawerSection({
     <section className="border-b border-borda py-4 first:pt-0 last:border-b-0">
       {/* O `.dsec` da amostra: título de seção na fonte de display, em caixa
           alta e no cinza de metadado — quem chama a atenção é o valor. */}
-      <h3 className="font-display mb-3 text-xs font-bold uppercase tracking-wider text-texto-3">
+      <h3 className="font-display mb-3 text-xs font-semibold text-texto-2">
         {title}
       </h3>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">{children}</dl>

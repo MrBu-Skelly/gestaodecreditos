@@ -44,7 +44,7 @@ export function PageHeader({
           const titulo = (
             <Titulo
               className={cn(
-                'font-display font-extrabold tracking-tight text-texto',
+                'font-display font-semibold tracking-tight text-texto',
                 nivel === 1 ? 'text-2xl sm:text-3xl' : 'text-xl',
               )}
             >

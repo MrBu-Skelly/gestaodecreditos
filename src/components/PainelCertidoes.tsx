@@ -2433,7 +2433,7 @@ export function PainelCertidoes({
   /** Um número do placar, com o rótulo ao lado. */
   const numero = (n: ReactNode, rotulo: string, tom = 'text-texto') => (
     <span className="inline-flex items-baseline gap-s1.5">
-      <b className={cn('font-display text-lg font-bold tabular-nums', tom)}>{n}</b>
+      <b className={cn('font-display text-lg font-semibold tabular-nums', tom)}>{n}</b>
       <span className="text-texto-2">{rotulo}</span>
     </span>
   )

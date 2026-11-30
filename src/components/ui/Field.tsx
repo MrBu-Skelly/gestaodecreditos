@@ -76,7 +76,7 @@ export function Field({
     // `.field` da amostra.
     <div className={cn('space-y-2', className)}>
       {label && (
-        <label htmlFor={id} className="block text-corpo font-semibold text-texto">
+        <label htmlFor={id} className="block text-corpo font-medium text-texto">
           {label}
           {required && <span className="ml-0.5 text-perigo">*</span>}
         </label>

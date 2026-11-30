@@ -1097,7 +1097,7 @@ function PainelAuditoria({ auditoria }: { auditoria: AuditoriaRpv }) {
                     {/* A `.tbl.mini` da amostra: a mesma tabela, mais densa. */}
                     <table className="w-full min-w-[34rem] border-collapse text-xs">
                       <thead>
-                        <tr className="text-xs font-bold uppercase tracking-[.04em] text-texto-3">
+                        <tr className="text-xs font-medium text-texto-2">
                           <th className="whitespace-nowrap border-b border-borda bg-superficie-2 px-2.5 py-1.5 text-left">Verba</th>
                           <th className="whitespace-nowrap border-b border-borda bg-superficie-2 px-2.5 py-1.5 text-left">Critério</th>
                           <th className="whitespace-nowrap border-b border-borda bg-superficie-2 px-2.5 py-1.5 text-left">O título manda</th>
@@ -2541,7 +2541,7 @@ export function AnaliseRpvModal({
           <div className="flex items-start gap-3.5 rounded-cartao border border-perigo-borda bg-perigo-fundo px-[18px] py-4">
             <XCircle className="h-[22px] w-[22px] flex-none text-perigo" aria-hidden />
             <div className="min-w-0">
-              <p className="m-0 font-display text-lg font-bold text-perigo">{tituloDaReprovacao}</p>
+              <p className="m-0 font-display text-lg font-semibold text-perigo">{tituloDaReprovacao}</p>
               <ul className="my-2 grid list-disc gap-1 pl-[18px] text-corpo text-texto">
                 {(atual.motivos ?? []).map((m, i) => (
                   <li key={i}>{m}</li>

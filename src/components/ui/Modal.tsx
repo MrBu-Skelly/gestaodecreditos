@@ -150,7 +150,7 @@ export function Modal({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="font-display text-xl font-extrabold tracking-tight text-texto"
+              className="font-display text-xl font-semibold tracking-tight text-texto"
             >
               {title}
             </h2>

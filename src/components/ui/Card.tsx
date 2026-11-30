@@ -65,7 +65,7 @@ export function CardHeader({
       <div>
         {/* 16px em negrito, como o título de painel da amostra. Sem tamanho, o
             título herdava os 12px da raiz e ficava menor que o próprio texto. */}
-        <h3 className="font-display text-lg font-bold tracking-tight text-texto">
+        <h3 className="font-display text-lg font-semibold tracking-tight text-texto">
           {title}
         </h3>
         {description && (

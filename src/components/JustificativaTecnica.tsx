@@ -127,7 +127,7 @@ export function BotaoJustificativa({
         type="button"
         onClick={onAbrir}
         title="Justificativa técnica enviada ao Kommo — abrir o texto enviado"
-        className="inline-flex h-[32px] max-w-full items-center max-sm:h-controle gap-s1.5 whitespace-nowrap rounded-full border border-sucesso-borda bg-sucesso-fundo px-s3 text-sm font-semibold text-sucesso transition-colors hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-anel"
+        className="inline-flex h-[32px] max-w-full items-center max-sm:h-controle gap-s1.5 whitespace-nowrap rounded-controle border border-sucesso-borda bg-sucesso-fundo px-s3 text-sm font-semibold text-sucesso transition-colors hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-anel"
       >
         <span className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-sucesso-cheio text-white">
           <Check className="h-[12px] w-[12px]" strokeWidth={3} aria-hidden />
@@ -805,7 +805,7 @@ function NotasInternas({
       aria-label="Notas internas"
       className="rounded-campo border border-aviso-borda bg-aviso-fundo px-s4 py-s3 dark:bg-superficie-2"
     >
-      <h3 className="m-0 flex items-center gap-s1.5 font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-2">
+      <h3 className="m-0 flex items-center gap-s1.5 font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-2">
         <Lock className="h-[14px] w-[14px] shrink-0 text-aviso" aria-hidden />
         Notas internas (não vão para o cedente)
       </h3>

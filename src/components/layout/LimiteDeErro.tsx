@@ -38,7 +38,7 @@ export class LimiteDeErro extends Component<{ children: ReactNode }, { erro: unk
           <div className="mx-auto mb-s2 grid h-[52px] w-[52px] place-items-center rounded-cartao bg-perigo-fundo text-perigo">
             <AlertTriangle className="h-[20px] w-[20px]" aria-hidden />
           </div>
-          <h1 className="font-display text-lg font-bold text-texto">Não foi possível abrir esta tela</h1>
+          <h1 className="font-display text-lg font-semibold text-texto">Não foi possível abrir esta tela</h1>
           <p className="mx-auto mt-s1 max-w-[420px] text-corpo text-texto-2">
             {carga
               ? 'A tela não chegou do servidor — a conexão caiu ou saiu uma versão nova da plataforma. Recarregue a página.'

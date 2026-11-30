@@ -30,6 +30,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -211,6 +212,14 @@ import {
   type ValoresRpv,
 } from '@/components/AnaliseRpvModal'
 import { formatDataHoraSegundos, formatDateTime, tempoDecorrido } from '@/lib/format'
+import {
+  desagio,
+  devedorDaTriagem,
+  melhorCotacao,
+  situacaoDosFundos,
+  valorDaTriagem,
+  type SituacaoNaLinha,
+} from '@/lib/resumoDoCard'
 import { anotacoesDaAnalise, type FichaDoCredito } from '@/lib/anotacaoKommo'
 import { carregarPdfjs } from '@/lib/pdfjs'
 import { useAuth } from '@/contexts/AuthContext'
@@ -1520,6 +1529,34 @@ function DesdeQuando({ quando }: { quando: string | null }) {
  * crédito naquele fundo. O âmbar leva o alerta na cor do texto de aviso sobre o
  * fundo claro — o branco sobre o âmbar cheio não se lê.
  */
+/** As colunas da linha resumida que a etapa mostra (refino visual, 30/11/2026). */
+interface ColunasDoResumo {
+  /** O valor e o devedor da triagem. */
+  valor: boolean
+  /** A melhor cotação e o deságio. */
+  cotacao: boolean
+  /** Os quadradinhos de cada fundo. */
+  fundos: boolean
+}
+
+/** O nome da situação de um fundo, para a dica do quadradinho. */
+const ROTULO_DA_SITUACAO: Record<SituacaoNaLinha, string> = {
+  cotado: 'cotado',
+  enviado: 'enviado',
+  reprovado: 'reprovado',
+  erro: 'erro na plataforma',
+  sem: 'sem envio',
+}
+
+/** A cor do quadradinho: a mesma regra dos selos (cotado verde, enviado azul…). */
+const COR_DA_SITUACAO: Record<SituacaoNaLinha, string> = {
+  cotado: 'border-sucesso-cheio bg-sucesso-cheio',
+  enviado: 'border-info bg-info-fundo',
+  reprovado: 'border-perigo/50 bg-perigo-fundo',
+  erro: 'border-aviso-cheio bg-aviso-fundo',
+  sem: 'border-borda-forte bg-superficie',
+}
+
 function marcaDoAto(ato: string): { classe: string; icone: ReactNode } {
   const check = <Check className="h-[13px] w-[13px]" strokeWidth={3} aria-hidden />
   if (ato === 'Cotado') return { classe: 'border-sucesso-cheio bg-sucesso-cheio text-white', icone: check }
@@ -1580,7 +1617,7 @@ function SeletorDeEtiquetas({
         aria-label="Aplicar ou remover as etiquetas dos fundos"
         aria-expanded={aberto}
         className={cn(
-          'relative inline-flex h-[24px] items-center gap-s1 rounded-full border border-dashed px-s2 text-xs font-semibold transition-colors after:absolute after:-inset-[6px]',
+          'relative inline-flex h-[24px] items-center gap-s1 rounded-controle border border-dashed px-s2 text-xs font-semibold transition-colors after:absolute after:-inset-[6px]',
           aberto
             ? 'border-marca-viva text-marca-texto'
             : 'border-borda-forte text-texto-2 hover:border-marca-viva hover:text-marca-texto',
@@ -1987,7 +2024,7 @@ function BotaoVerPropostas({
           // sumia no meio do texto cinza da linha de metadados.
           className={cn(
             LINK_BTN,
-            'ml-0 rounded-full border border-marca-viva/45 bg-marca-leve px-s2.5 text-marca-texto hover:border-marca-viva',
+            'ml-0 rounded-controle border border-marca-viva/45 bg-marca-leve px-s2.5 text-marca-texto hover:border-marca-viva',
             aberto && 'border-marca-viva ring-[3px] ring-marca-viva/15',
           )}
         >
@@ -2057,7 +2094,7 @@ function BotaoCotarProposta({
         // NA COR DA PÍLULA DAS PROPOSTAS, para se ler como parte dela.
         className={cn(
           LINK_BTN,
-          'ml-0 rounded-full border border-marca-viva/45 bg-marca-leve text-marca-texto hover:border-marca-viva disabled:opacity-50',
+          'ml-0 rounded-controle border border-marca-viva/45 bg-marca-leve text-marca-texto hover:border-marca-viva disabled:opacity-50',
           vazio ? 'px-s2.5' : 'w-[28px] justify-center px-0',
           aberto && 'border-marca-viva ring-[3px] ring-marca-viva/15',
         )}
@@ -2183,7 +2220,7 @@ function ChecksDosFundos({
           <span
             key={f.fundo}
             className={cn(
-              'inline-flex items-center overflow-hidden rounded-full border',
+              'inline-flex items-center overflow-hidden rounded-controle border',
               ato?.reprova
                 ? 'border-perigo-borda bg-perigo-fundo'
                 : ato?.erro
@@ -2556,7 +2593,7 @@ function JanelaDoEnvioAoFundo({
           {pedeCotacao ? (
             <section aria-labelledby={`${idDaJanela}-cotacao`} className="space-y-s3">
               <div>
-                <h3 id={`${idDaJanela}-cotacao`} className="font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-3">
+                <h3 id={`${idDaJanela}-cotacao`} className="font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-3">
                   Cotação {doFundo(fundo)}
                 </h3>
                 <p className="mt-s1 text-xs text-texto-3">
@@ -2579,7 +2616,7 @@ function JanelaDoEnvioAoFundo({
             </section>
           ) : null}
           <section aria-labelledby={`${idDaJanela}-anotacao`} className="space-y-s3">
-            <h3 id={`${idDaJanela}-anotacao`} className="font-display text-xs font-bold uppercase tracking-[0.06em] text-texto-3">
+            <h3 id={`${idDaJanela}-anotacao`} className="font-display text-xs font-semibold uppercase tracking-[0.06em] text-texto-3">
               Anotação e print
             </h3>
             {anotacao}
@@ -2873,7 +2910,7 @@ function BotaoFechado({
           >
             <Handshake className="h-[20px] w-[20px]" />
           </span>
-          <p className="font-display text-corpo font-bold text-texto">O cedente aceitou a proposta?</p>
+          <p className="font-display text-corpo font-semibold text-texto">O cedente aceitou a proposta?</p>
           <p className="mt-1 text-corpo text-texto-2">
             {cedente} vai para <strong className="text-texto">{destino}</strong> no Kommo.
           </p>
@@ -3105,7 +3142,7 @@ function JanelaNaoFechou({
               mudarMotivo(comSugestao(motivo, s))
               campo.current?.focus()
             }}
-            className="inline-flex min-h-[28px] items-center rounded-full border border-borda-forte bg-superficie px-3 text-sm font-medium text-texto-2 hover:bg-superficie-3"
+            className="inline-flex min-h-[28px] items-center rounded-controle border border-borda-forte bg-superficie px-3 text-sm font-medium text-texto-2 hover:bg-superficie-3"
           >
             {s}
           </button>
@@ -3208,6 +3245,8 @@ function CardCredito({
   colunaDoId,
   destinoDaProposta,
   realcado = false,
+  resumo,
+  abertura,
 }: {
   lead: KommoLead
   acoes: AcaoTela[]
@@ -3357,8 +3396,27 @@ function CardCredito({
   destinoDaProposta?: string
   /** O card que o endereço apontou ("Voltar ao card"): moldura de destaque, sem abrir nada. */
   realcado?: boolean
+  /**
+   * As colunas da linha resumida (refino visual, 30/11/2026). Com elas, o card
+   * fechado é uma linha da tabela da etapa e abre no card inteiro; sem elas, o
+   * card aparece sempre aberto, como antes.
+   */
+  resumo?: ColunasDoResumo
+  /** O "Abrir todos"/"Recolher todos" da etapa: `vez` muda a cada clique. */
+  abertura?: { aberto: boolean; vez: number }
 }) {
   const [aberto, setAberto] = useState(false)
+  // O CARD ABERTO OU EM LINHA (refino visual). O card que o endereço apontou
+  // ("Voltar ao card") já nasce aberto.
+  const [expandido, setExpandido] = useState(realcado || Boolean(abertura?.aberto))
+  useEffect(() => {
+    if (realcado) setExpandido(true)
+  }, [realcado])
+  const vezDaAbertura = abertura?.vez
+  useEffect(() => {
+    if (vezDaAbertura) setExpandido(Boolean(abertura?.aberto))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vezDaAbertura])
   const ocupado = statusEmAndamento !== null
   // A planilha jurídica é do Interno: é só nele que o conector a pede à conversa.
   const planilhaDeReserva =
@@ -3408,6 +3466,387 @@ function CardCredito({
   // valendo — cada clique abre outra conversa e entra na fila —, só gira.
   const lendoAutos = preparoDosAutos?.estado === 'fila' || preparoDosAutos?.estado === 'lendo'
 
+  /**
+   * OS BOTÕES DO CARD, os mesmos nas duas formas: no card aberto e na linha
+   * resumida (refino visual, 30/11/2026). Na linha fica tudo menos o "Anotar",
+   * que mora no card aberto junto do histórico — nenhuma ação sai da tela.
+   */
+  const acoesDoCard = (comAnotacao: boolean) => (
+    <>
+          {/* A ANOTAÇÃO EM TODO CARD, de toda etapa e funil (30/09/2026). */}
+          {comAnotacao && onAnotar && <BotaoDeAnotacao leadId={lead.kommo_lead_id} onEnviar={(t, a) => onAnotar(lead, t, a)} />}
+
+          {/* OS BOTÕES DE TRABALHO DEPENDEM DA ETAPA — a regra é `botoesDaAba`.
+              A MESMA ORDEM NOS DOIS FUNIS: due diligence primeiro, análise
+              depois — quem alterna entre as telas clica pela POSIÇÃO, e a ordem
+              também é a do trabalho: apura-se antes de analisar. Due diligence
+              nunca automática: o checklist depende de CPF e UF que uma pessoa
+              confere no processo. */}
+          {botoes !== 'nenhum' && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className={BTN}
+              icon={<ClipboardCheck className={IC} aria-hidden />}
+              onClick={() => onDueDiligence(lead)}
+              disabled={ocupado}
+              title={DICA.dueDiligence}
+            >
+              Due diligence
+            </Button>
+          )}
+
+          {/* "Executar análise" do RPV: qualifica, extrai e PRECIFICA (deságio,
+              prazo, preço de cessão). EM DESTAQUE na Análise, onde é a ação que
+              avança; contornado na Revisão, onde o desfecho é que avança. */}
+          {botoes === 'rpv' && (
+            <Button
+              size="sm"
+              // CONTORNADO TAMBÉM COM O CONCLUIR (a Revisão do RPV, onda 4):
+              // lá o desfecho é que avança. ONDE ELE AVANÇA, o secundário em
+              // azul da ação da etapa (AP2), e não mais o primário cheio.
+              variant="secondary"
+              className={cn(BTN, !((desfechoNoCard && acoes.length > 0) || onConcluir) && ACAO_DA_ETAPA)}
+              icon={<FileSearch className={IC} aria-hidden />}
+              onClick={() => onAnalisar(lead)}
+              loading={analisando}
+              disabled={ocupado || analisando}
+              title={DICA.analiseRpv}
+            >
+              {analisando ? 'Analisando…' : 'Executar análise'}
+            </Button>
+          )}
+
+          {/* A ANÁLISE DO PRECATÓRIO ACONTECE FORA DAQUI, e o botão é a porta:
+              abre uma conversa no Claude, que vem buscar os autos pelo conector.
+              A LEITURA DOS AUTOS NÃO TRAVA O CARD: cada clique abre outra
+              conversa (serve a quem fechou a primeira) e a leitura entra na fila;
+              o ícone só gira. */}
+          {botoes === 'dd' && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className={BTN}
+              icon={
+                lendoAutos ? (
+                  <RefreshCw className={cn(IC, 'animate-spin')} aria-hidden />
+                ) : (
+                  <Sparkles className={IC} aria-hidden />
+                )
+              }
+              onClick={() => onAnaliseExterna(lead)}
+              disabled={ocupado}
+              title={
+                lendoAutos
+                  ? 'Os autos deste card estão sendo lidos — clicar de novo abre outra conversa'
+                  : DICA.analiseExterna
+              }
+            >
+              Executar análise
+            </Button>
+          )}
+
+          {/* AS CERTIDÕES (a Em precificação e a Obtenção de documentação do Externo):
+              é trabalho, como a due diligence, e não desfecho. ANTES DA AÇÃO QUE
+              AVANÇA (revisão visual de 07/10/2026): como Due diligence antes de
+              Executar análise, o trabalho vem antes e a ação da etapa fecha a
+              fileira — no celular, larga, na última linha. */}
+          {onCertidoes && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className={BTN}
+              icon={<ScrollText className={IC} aria-hidden />}
+              onClick={() => onCertidoes(lead)}
+              disabled={ocupado}
+              title={DICA.certidoes}
+            >
+              Certidões
+            </Button>
+          )}
+
+          {/* A JUSTIFICATIVA TÉCNICA (a Produção de proposta dos três funis):
+              trabalho, não desfecho — o card não se move. Enviada, o botão
+              vira o cheque, que reabre o texto enviado. */}
+          {justificativa && (
+            <BotaoJustificativa
+              resumo={justificativa.resumo}
+              ocupado={ocupado}
+              onAbrir={() => justificativa.onAbrir(lead)}
+            />
+          )}
+
+          {/* SEM PROPOSTA, contornado em vermelho, antes da escolha: é a outra
+              saída da precificação, a de quando nenhum fundo respondeu com valor. */}
+          {onSemProposta && (
+            <Button
+              size="sm"
+              variant="dangerOutline"
+              className={BTN}
+              icon={<X className={IC} aria-hidden />}
+              onClick={() => onSemProposta(lead)}
+              disabled={ocupado}
+              title={DICA.semProposta}
+            >
+              Sem proposta
+            </Button>
+          )}
+
+          {/* A NEGOCIAÇÃO (onda 4, para todos desde 03/10/2026): o cedente respondeu. O negativo
+              contornado à esquerda, o positivo em destaque à direita (amostra). */}
+          {negociacao && (negociacao.opcoes.naoFechou || negociacao.opcoes.semResposta) && (
+            <Button
+              size="sm"
+              variant="outline"
+              className={cn(BTN, PERIGO_CONTORNADO)}
+              icon={<X className={IC} aria-hidden />}
+              onClick={() => negociacao.onNaoFechou(lead)}
+              disabled={ocupado}
+              title={DICA.naoFechou}
+            >
+              Não fechou
+            </Button>
+          )}
+
+          {/* CONCLUIR FECHA A ETAPA, e fica à direita da análise porque é o que
+              vem depois dela. O AZUL DA MARCA: concluir também é recusar, e
+              verde ficaria errado. EM TODA ABA DE TRABALHO, e não só nas de 'dd':
+              a Revisão do RPV ('rpv') o ganha na onda 4 — para todos desde
+              03/10/2026. As abas agrupadas, e a porta de cada uma ('dd' ou
+              'rpv'), estão em matrizDeMovimentos.test.ts. */}
+          {botoes !== 'nenhum' && onConcluir && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className={cn(BTN, ACAO_DA_ETAPA)}
+              icon={<CheckCircle2 className={IC} aria-hidden />}
+              onClick={() => onConcluir(lead)}
+              disabled={ocupado}
+              title={DICA.concluir}
+            >
+              Concluir
+            </Button>
+          )}
+
+          {/* OS DESFECHOS NO CARD onde eles moram no card (a Revisão do RPV, o
+              Sanar da Diligência do Externo). Cores em vez de hierarquia: são
+              alternativas legítimas, e verde/âmbar/vermelho se lê mais rápido
+              que o rótulo. Trava as outras ações do card enquanto uma corre:
+              duas movimentações simultâneas no mesmo card se atropelariam. */}
+          {acoes.length > 0 &&
+            desfechoNoCard &&
+            acoes.map((a) => (
+              <Button
+                key={a.statusId}
+                size="sm"
+                variant={a.variant}
+                className={BTN}
+                icon={ICONES[a.papel]}
+                onClick={() => onAcao(lead, a)}
+                loading={statusEmAndamento === a.statusId}
+                disabled={ocupado}
+                title={dicaDoMovimento(colunaDoId?.(a.statusId))}
+              >
+                {a.label}
+              </Button>
+            ))}
+
+          {anexarEMover && (
+            <BotaoAnexarEMover
+              rotulo={anexarEMover.rotulo}
+              soMover={anexarEMover.soMover}
+              destino={anexarEMover.destino}
+              ocupado={ocupado}
+              onEnviar={(arquivo, onAndamento) => anexarEMover.onEnviar(lead, arquivo, onAndamento)}
+            />
+          )}
+
+          {onEscolherProposta && (
+            <BotaoEscolherProposta
+              lead={lead}
+              ocupado={ocupado}
+              carregando={ocupado}
+              destino={destinoDaProposta}
+              onEscolher={(f) => onEscolherProposta(lead, f)}
+              onDesistir={() => onDesistirDoMovimento?.(lead.kommo_lead_id)}
+            />
+          )}
+
+          {negociacao?.opcoes.fechado && (
+            <BotaoFechado
+              acao={negociacao.opcoes.fechado}
+              cedente={campos?.cedente ?? tituloCard(lead)}
+              destino={negociacao.destinoDoFechado}
+              ocupado={ocupado}
+              onConfirmar={(nota) => negociacao.onFechado(lead, nota)}
+              onDesistir={() => onDesistirDoMovimento?.(lead.kommo_lead_id)}
+            />
+          )}
+
+          {/* "GERAR CONTRATO" (onda 4, para todos desde 03/10/2026): abre a Geração de contratos com
+              este card no endereço. Não move o card. */}
+          {onGerarContrato && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className={cn(BTN, ACAO_DA_ETAPA)}
+              icon={<FileSignature className={IC} aria-hidden />}
+              onClick={() => onGerarContrato(lead)}
+              disabled={ocupado}
+              title="Abre a Geração de contratos com o processo e o originador deste card"
+            >
+              Gerar contrato
+            </Button>
+          )}
+    </>
+  )
+
+  // A LINHA RESUMIDA (refino visual, 30/11/2026, aprovado pelo dono): o card
+  // fechado é uma linha da tabela da etapa, com o que decide — o valor e o
+  // devedor da triagem, a melhor cotação, os fundos e o tempo na etapa — e os
+  // botões. O clique no nome (ou na seta) abre o card inteiro, como era.
+  if (resumo && !expandido) {
+    const valor = resumo.valor ? valorDaTriagem(lead) : null
+    const devedor = resumo.valor ? devedorDaTriagem(lead) : null
+    const melhor = resumo.cotacao ? melhorCotacao(lead) : null
+    const fundos = resumo.fundos ? situacaoDosFundos(lead) : []
+    const cotaram = fundos.filter((f) => f.situacao === 'cotado').length
+    const d = desagio(melhor?.reais, valor)
+    const abrir = () => setExpandido(true)
+    return (
+      <article
+        data-lead={lead.kommo_lead_id}
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault()
+            abrir()
+          }
+        }}
+        className={cn(
+          'relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-s2 gap-y-s2 border-b border-borda px-s3 py-s3 transition-colors last:border-b-0 hover:bg-superficie-2 focus:outline-none focus-visible:bg-marca-leve',
+          'min-[900px]:col-span-full min-[900px]:grid-cols-subgrid min-[900px]:items-center min-[900px]:gap-x-s4 min-[900px]:py-s2',
+          realcado && 'bg-marca-leve',
+        )}
+      >
+        <button
+          type="button"
+          onClick={abrir}
+          aria-expanded={false}
+          aria-label={`Abrir o card de ${titulo}`}
+          title="Abrir o card"
+          className="grid h-controle-sm w-controle-sm place-items-center rounded-controle text-texto-3 hover:bg-superficie-3 hover:text-texto"
+        >
+          <ChevronRight className="h-[16px] w-[16px]" aria-hidden />
+        </button>
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-s2">
+            <button
+              type="button"
+              onClick={abrir}
+              title={titulo}
+              className="min-w-0 truncate text-left text-corpo font-medium text-texto hover:text-marca-texto"
+            >
+              {titulo}
+            </button>
+            {analisePronta === true && (
+              <Selo tom="sucesso" icone={<Check className={icSelo} aria-hidden />}>
+                Finalizado
+              </Selo>
+            )}
+          </div>
+          <p className="mt-s0.5 truncate text-xs text-texto-3">
+            {[campos?.numero, campos?.objeto, campos?.percentual, lead.responsavel_nome && `resp. ${lead.responsavel_nome}`]
+              .filter(Boolean)
+              .join(' · ') || 'Título fora do padrão'}
+          </p>
+        </div>
+        {/* NO CELULAR, os números numa linha embaixo do nome; no computador,
+            cada um na sua coluna (a grade é a da lista, por subgrid). */}
+        <div className="col-start-2 flex flex-wrap items-baseline gap-x-s4 gap-y-s1 min-[900px]:contents">
+          {resumo.valor && (
+            <div className="min-w-0 tabular-nums min-[900px]:text-right">
+              {valor !== null ? (
+                <span className="text-corpo text-texto" title="Valor negociado (triagem), do Kommo">
+                  <span className="mr-[3px] text-texto-3">R$</span>
+                  {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              ) : (
+                <span className="text-texto-3" title="O card não tem o Valor negociado (triagem) no Kommo">
+                  —
+                </span>
+              )}
+              {devedor && (
+                <span
+                  className="block max-w-[220px] truncate text-xs text-texto-3 min-[900px]:ml-auto"
+                  title={devedor.esfera ? `${devedor.nome} (${devedor.esfera})` : devedor.nome}
+                >
+                  {devedor.nome}
+                </span>
+              )}
+            </div>
+          )}
+          {resumo.cotacao && (
+            <div className="min-w-0 tabular-nums min-[900px]:text-right">
+              {melhor ? (
+                <>
+                  <span className="text-corpo text-texto" title={`Melhor cotação: ${melhor.fundo}`}>
+                    <span className="mr-[3px] text-texto-3">R$</span>
+                    {melhor.reais.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="block text-xs text-texto-3">
+                    {melhor.fundo}
+                    {d !== null && (
+                      <span title="Deságio sobre o Valor negociado (triagem) do Kommo">
+                        {' · deságio '}
+                        {(d * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+                      </span>
+                    )}
+                  </span>
+                </>
+              ) : (
+                <span className="text-texto-3">—</span>
+              )}
+            </div>
+          )}
+          {resumo.fundos && (
+            <div className="flex items-center gap-s2" aria-label={`${cotaram} de ${fundos.length} fundos cotaram`}>
+              <span className="inline-flex gap-[3px]">
+                {fundos.map((f) => (
+                  <span
+                    key={f.fundo}
+                    title={`${f.fundo}: ${ROTULO_DA_SITUACAO[f.situacao]}`}
+                    className={cn('block h-[12px] w-[12px] rounded-[3px] border', COR_DA_SITUACAO[f.situacao])}
+                  />
+                ))}
+              </span>
+              <span className="text-xs tabular-nums text-texto-3">
+                {cotaram}/{fundos.length}
+              </span>
+            </div>
+          )}
+          <div
+            className="tabular-nums min-[900px]:text-right"
+            title={quandoNaEtapa ? `Na coluna desde ${formatDateTime(quandoNaEtapa)}` : undefined}
+          >
+            {dias === null ? (
+              <span className="text-texto-3">—</span>
+            ) : parado ? (
+              <Selo tom="aviso" icone={<Clock className={icSelo} aria-hidden />}>
+                {dias} d
+              </Selo>
+            ) : (
+              <span className="text-corpo text-texto-2">{dias} d</span>
+            )}
+          </div>
+        </div>
+        <div className="col-span-full flex flex-wrap items-center justify-end gap-s2 max-sm:[&>*]:flex-auto min-[900px]:col-span-1">
+          {acoesDoCard(false)}
+        </div>
+      </article>
+    )
+  }
+
   return (
     <article
       data-lead={lead.kommo_lead_id}
@@ -3416,11 +3855,28 @@ function CardCredito({
         'relative grid grid-cols-1 gap-x-6 gap-y-2 rounded-cartao border border-borda bg-superficie px-[18px] shadow-nivel-1 transition-[border-color,box-shadow] duration-150 hover:border-borda-forte hover:shadow-nivel-2 focus:outline-none focus-visible:border-marca-viva focus-visible:ring-[3px] focus-visible:ring-marca-viva/20 min-[900px]:grid-cols-[minmax(0,1fr)_auto]',
         'py-4',
         realcado && 'border-marca-viva ring-[3px] ring-marca-viva/20',
+        // ABERTO DENTRO DA TABELA DA ETAPA (refino visual): sem a moldura de
+        // cartão — é uma linha que cresceu —, ocupando a largura toda.
+        resumo &&
+          'rounded-none border-0 border-b border-borda bg-superficie shadow-none last:border-b-0 hover:border-borda hover:shadow-none min-[900px]:col-span-full',
+        resumo && realcado && 'bg-marca-leve ring-0',
       )}
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-texto">
+          {resumo && (
+            <button
+              type="button"
+              onClick={() => setExpandido(false)}
+              aria-expanded
+              aria-label={`Recolher o card de ${titulo}`}
+              title="Recolher o card"
+              className="-ml-s1 grid h-controle-sm w-controle-sm place-items-center rounded-controle text-texto-3 hover:bg-superficie-3 hover:text-texto"
+            >
+              <ChevronDown className="h-[16px] w-[16px]" aria-hidden />
+            </button>
+          )}
+          <h3 className="font-display text-lg font-semibold leading-snug tracking-tight text-texto">
             {/* O NOME VIRA LINK PARA A PASTA DO CEDENTE no Drive, quando ela já
                 existe — e é onde estão as planilhas daquele processo. LINK DE
                 VERDADE: o id vem gravado no card (migração 0059). Sem id fica
@@ -3889,231 +4345,7 @@ function CardCredito({
             último. Quem alterna entre colunas acha cada coisa no mesmo lugar.
             O QUE MOVE O CARD DIZ ISSO NO PASSAR DO MOUSE, e abre confirmação. */}
         <div className="flex w-full flex-wrap items-center justify-end gap-s2 max-sm:[&>*]:flex-auto max-sm:[&>div>button]:w-full min-[900px]:ml-auto min-[900px]:w-auto min-[900px]:max-w-[560px]">
-          {/* A ANOTAÇÃO EM TODO CARD, de toda etapa e funil (30/09/2026). */}
-          {onAnotar && <BotaoDeAnotacao leadId={lead.kommo_lead_id} onEnviar={(t, a) => onAnotar(lead, t, a)} />}
-
-          {/* OS BOTÕES DE TRABALHO DEPENDEM DA ETAPA — a regra é `botoesDaAba`.
-              A MESMA ORDEM NOS DOIS FUNIS: due diligence primeiro, análise
-              depois — quem alterna entre as telas clica pela POSIÇÃO, e a ordem
-              também é a do trabalho: apura-se antes de analisar. Due diligence
-              nunca automática: o checklist depende de CPF e UF que uma pessoa
-              confere no processo. */}
-          {botoes !== 'nenhum' && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className={BTN}
-              icon={<ClipboardCheck className={IC} aria-hidden />}
-              onClick={() => onDueDiligence(lead)}
-              disabled={ocupado}
-              title={DICA.dueDiligence}
-            >
-              Due diligence
-            </Button>
-          )}
-
-          {/* "Executar análise" do RPV: qualifica, extrai e PRECIFICA (deságio,
-              prazo, preço de cessão). EM DESTAQUE na Análise, onde é a ação que
-              avança; contornado na Revisão, onde o desfecho é que avança. */}
-          {botoes === 'rpv' && (
-            <Button
-              size="sm"
-              // CONTORNADO TAMBÉM COM O CONCLUIR (a Revisão do RPV, onda 4):
-              // lá o desfecho é que avança. ONDE ELE AVANÇA, o secundário em
-              // azul da ação da etapa (AP2), e não mais o primário cheio.
-              variant="secondary"
-              className={cn(BTN, !((desfechoNoCard && acoes.length > 0) || onConcluir) && ACAO_DA_ETAPA)}
-              icon={<FileSearch className={IC} aria-hidden />}
-              onClick={() => onAnalisar(lead)}
-              loading={analisando}
-              disabled={ocupado || analisando}
-              title={DICA.analiseRpv}
-            >
-              {analisando ? 'Analisando…' : 'Executar análise'}
-            </Button>
-          )}
-
-          {/* A ANÁLISE DO PRECATÓRIO ACONTECE FORA DAQUI, e o botão é a porta:
-              abre uma conversa no Claude, que vem buscar os autos pelo conector.
-              A LEITURA DOS AUTOS NÃO TRAVA O CARD: cada clique abre outra
-              conversa (serve a quem fechou a primeira) e a leitura entra na fila;
-              o ícone só gira. */}
-          {botoes === 'dd' && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className={BTN}
-              icon={
-                lendoAutos ? (
-                  <RefreshCw className={cn(IC, 'animate-spin')} aria-hidden />
-                ) : (
-                  <Sparkles className={IC} aria-hidden />
-                )
-              }
-              onClick={() => onAnaliseExterna(lead)}
-              disabled={ocupado}
-              title={
-                lendoAutos
-                  ? 'Os autos deste card estão sendo lidos — clicar de novo abre outra conversa'
-                  : DICA.analiseExterna
-              }
-            >
-              Executar análise
-            </Button>
-          )}
-
-          {/* AS CERTIDÕES (a Em precificação e a Obtenção de documentação do Externo):
-              é trabalho, como a due diligence, e não desfecho. ANTES DA AÇÃO QUE
-              AVANÇA (revisão visual de 07/10/2026): como Due diligence antes de
-              Executar análise, o trabalho vem antes e a ação da etapa fecha a
-              fileira — no celular, larga, na última linha. */}
-          {onCertidoes && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className={BTN}
-              icon={<ScrollText className={IC} aria-hidden />}
-              onClick={() => onCertidoes(lead)}
-              disabled={ocupado}
-              title={DICA.certidoes}
-            >
-              Certidões
-            </Button>
-          )}
-
-          {/* A JUSTIFICATIVA TÉCNICA (a Produção de proposta dos três funis):
-              trabalho, não desfecho — o card não se move. Enviada, o botão
-              vira o cheque, que reabre o texto enviado. */}
-          {justificativa && (
-            <BotaoJustificativa
-              resumo={justificativa.resumo}
-              ocupado={ocupado}
-              onAbrir={() => justificativa.onAbrir(lead)}
-            />
-          )}
-
-          {/* SEM PROPOSTA, contornado em vermelho, antes da escolha: é a outra
-              saída da precificação, a de quando nenhum fundo respondeu com valor. */}
-          {onSemProposta && (
-            <Button
-              size="sm"
-              variant="dangerOutline"
-              className={BTN}
-              icon={<X className={IC} aria-hidden />}
-              onClick={() => onSemProposta(lead)}
-              disabled={ocupado}
-              title={DICA.semProposta}
-            >
-              Sem proposta
-            </Button>
-          )}
-
-          {/* A NEGOCIAÇÃO (onda 4, para todos desde 03/10/2026): o cedente respondeu. O negativo
-              contornado à esquerda, o positivo em destaque à direita (amostra). */}
-          {negociacao && (negociacao.opcoes.naoFechou || negociacao.opcoes.semResposta) && (
-            <Button
-              size="sm"
-              variant="outline"
-              className={cn(BTN, PERIGO_CONTORNADO)}
-              icon={<X className={IC} aria-hidden />}
-              onClick={() => negociacao.onNaoFechou(lead)}
-              disabled={ocupado}
-              title={DICA.naoFechou}
-            >
-              Não fechou
-            </Button>
-          )}
-
-          {/* CONCLUIR FECHA A ETAPA, e fica à direita da análise porque é o que
-              vem depois dela. O AZUL DA MARCA: concluir também é recusar, e
-              verde ficaria errado. EM TODA ABA DE TRABALHO, e não só nas de 'dd':
-              a Revisão do RPV ('rpv') o ganha na onda 4 — para todos desde
-              03/10/2026. As abas agrupadas, e a porta de cada uma ('dd' ou
-              'rpv'), estão em matrizDeMovimentos.test.ts. */}
-          {botoes !== 'nenhum' && onConcluir && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className={cn(BTN, ACAO_DA_ETAPA)}
-              icon={<CheckCircle2 className={IC} aria-hidden />}
-              onClick={() => onConcluir(lead)}
-              disabled={ocupado}
-              title={DICA.concluir}
-            >
-              Concluir
-            </Button>
-          )}
-
-          {/* OS DESFECHOS NO CARD onde eles moram no card (a Revisão do RPV, o
-              Sanar da Diligência do Externo). Cores em vez de hierarquia: são
-              alternativas legítimas, e verde/âmbar/vermelho se lê mais rápido
-              que o rótulo. Trava as outras ações do card enquanto uma corre:
-              duas movimentações simultâneas no mesmo card se atropelariam. */}
-          {acoes.length > 0 &&
-            desfechoNoCard &&
-            acoes.map((a) => (
-              <Button
-                key={a.statusId}
-                size="sm"
-                variant={a.variant}
-                className={BTN}
-                icon={ICONES[a.papel]}
-                onClick={() => onAcao(lead, a)}
-                loading={statusEmAndamento === a.statusId}
-                disabled={ocupado}
-                title={dicaDoMovimento(colunaDoId?.(a.statusId))}
-              >
-                {a.label}
-              </Button>
-            ))}
-
-          {anexarEMover && (
-            <BotaoAnexarEMover
-              rotulo={anexarEMover.rotulo}
-              soMover={anexarEMover.soMover}
-              destino={anexarEMover.destino}
-              ocupado={ocupado}
-              onEnviar={(arquivo, onAndamento) => anexarEMover.onEnviar(lead, arquivo, onAndamento)}
-            />
-          )}
-
-          {onEscolherProposta && (
-            <BotaoEscolherProposta
-              lead={lead}
-              ocupado={ocupado}
-              carregando={ocupado}
-              destino={destinoDaProposta}
-              onEscolher={(f) => onEscolherProposta(lead, f)}
-              onDesistir={() => onDesistirDoMovimento?.(lead.kommo_lead_id)}
-            />
-          )}
-
-          {negociacao?.opcoes.fechado && (
-            <BotaoFechado
-              acao={negociacao.opcoes.fechado}
-              cedente={campos?.cedente ?? tituloCard(lead)}
-              destino={negociacao.destinoDoFechado}
-              ocupado={ocupado}
-              onConfirmar={(nota) => negociacao.onFechado(lead, nota)}
-              onDesistir={() => onDesistirDoMovimento?.(lead.kommo_lead_id)}
-            />
-          )}
-
-          {/* "GERAR CONTRATO" (onda 4, para todos desde 03/10/2026): abre a Geração de contratos com
-              este card no endereço. Não move o card. */}
-          {onGerarContrato && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className={cn(BTN, ACAO_DA_ETAPA)}
-              icon={<FileSignature className={IC} aria-hidden />}
-              onClick={() => onGerarContrato(lead)}
-              disabled={ocupado}
-              title="Abre a Geração de contratos com o processo e o originador deste card"
-            >
-              Gerar contrato
-            </Button>
-          )}
+          {acoesDoCard(true)}
         </div>
       </div>
 
@@ -4257,7 +4489,7 @@ function Seg<K extends string>({
             onClick={() => onChange(it.key)}
             className={cn(
               'inline-flex h-controle-sm items-center gap-s1.5 whitespace-nowrap rounded-controle px-s3 text-sm font-semibold transition-colors max-sm:h-controle max-sm:flex-1 max-sm:justify-center',
-              ativo ? 'bg-superficie text-marca-texto shadow-nivel-1' : 'text-texto-2 hover:text-texto',
+              ativo ? 'bg-superficie text-marca-texto shadow-[0_0_0_1px_rgb(var(--borda-forte))]' : 'text-texto-2 hover:text-texto',
             )}
           >
             {it.icone}
@@ -4265,7 +4497,7 @@ function Seg<K extends string>({
             {it.n !== undefined && (
               <span
                 className={cn(
-                  'rounded-full px-s1.5 text-xs tabular-nums',
+                  'rounded-selo px-s1.5 text-xs tabular-nums',
                   ativo ? 'bg-marca-suave text-marca-texto' : 'bg-superficie-3 text-texto-2',
                 )}
               >
@@ -4344,7 +4576,12 @@ export default function AnaliseCredito() {
   const irParaAba = (key: string) => {
     setAba(key)
     setFiltro('todos')
+    setAbertura({ aberto: false, vez: 0 })
   }
+  // "ABRIR TODOS" / "RECOLHER TODOS" (refino visual, 30/11/2026): os cards da
+  // etapa são linhas que abrem uma a uma; este é o atalho para abrir a etapa
+  // inteira de uma vez. Trocar de etapa volta ao padrão (tudo em linha).
+  const [abertura, setAbertura] = useState<{ aberto: boolean; vez: number }>({ aberto: false, vez: 0 })
   // Ação em curso, para o botão certo do card certo mostrar o spinner — o
   // destino, POR CARD (ver lib/emCursoPorCard.ts).
   const [emAndamento, setEmAndamento] = useState<PorCard<number>>({})
@@ -5429,7 +5666,13 @@ export default function AnaliseCredito() {
   // RPV são 'pendentes'…, as de Precatório são 'int-…'/'ext-…'). Cai na primeira
   // QUE TEM FUNÇÃO, e não na primeira com cards: no kanban inteiro a primeira
   // coluna pode ser só de leitura.
-  const abaAtual = abas.find((a) => a.key === aba) ?? abas.find((a) => !a.soLeitura) ?? abas[0] ?? null
+  // SEM ETAPA GUARDADA, A PRIMEIRA COM CARD (refino visual, 30/11/2026, aprovado
+  // pelo dono): a tela abria na Análise preliminar vazia, com metade da página
+  // dizendo "Nenhum card", enquanto o trabalho esperava nas outras etapas. A
+  // etapa guardada (a última que a pessoa usou) continua mandando.
+  const primeiraComCard = aba === '' ? abas.find((a) => !a.soLeitura && (porAba[a.key]?.length ?? 0) > 0) : undefined
+  const abaAtual =
+    abas.find((a) => a.key === aba) ?? primeiraComCard ?? abas.find((a) => !a.soLeitura) ?? abas[0] ?? null
 
   // O QUADRO DE FASES (amostra), genérico sobre `Aba.fase`: o RPV pelas fases de
   // kommo.ts, o Interno pela exibição do front, o Externo pelas da trilha.
@@ -6520,6 +6763,26 @@ export default function AnaliseCredito() {
       </Fragment>
     ))
 
+  // AS COLUNAS DA LINHA RESUMIDA, pela etapa: o valor e a cotação só aparecem
+  // se ALGUM card da lista os tem (uma coluna inteira de "—" é ruído); os
+  // fundos, onde a etapa trabalha com eles (a Remessa e a Em precificação).
+  const colunasDoResumo: ColunasDoResumo = {
+    valor: filtrados.some((l) => valorDaTriagem(l) !== null),
+    cotacao: filtrados.some((l) => melhorCotacao(l) !== null),
+    fundos: Boolean(abaAtual?.envioAosFundos) || etiquetasDaAba(abaAtual?.key).length > 0,
+  }
+  const gradeDoResumo = [
+    '28px',
+    'minmax(200px,1fr)',
+    colunasDoResumo.valor && 'auto',
+    colunasDoResumo.cotacao && 'auto',
+    colunasDoResumo.fundos && 'auto',
+    'auto',
+    'auto',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   const chips: { key: FiltroRapido; rotulo: string; icone?: ReactNode }[] = [
     { key: 'todos', rotulo: 'Todos' },
     { key: 'parados', rotulo: `Parados há ${PRAZO_PARADO}+ dias`, icone: <Clock className="h-[14px] w-[14px]" aria-hidden /> },
@@ -6699,10 +6962,13 @@ export default function AnaliseCredito() {
               <div
                 key={f.nome ?? 'etapas'}
                 className={cn(
-                  'relative min-w-0 flex-none snap-start scroll-ml-s4 rounded-cartao border p-s3 shadow-nivel-1 dark:shadow-none min-[621px]:w-auto',
+                  'relative min-w-0 flex-none snap-start scroll-ml-s4 rounded-cartao border p-s3 min-[621px]:w-auto',
                   fasesDoFunil.length > 1 ? 'w-[82%]' : 'w-full',
                   f.discreta ? 'bg-superficie-2' : 'bg-superficie',
-                  atual ? 'border-marca-viva/45 ring-[3px] ring-marca-viva/10' : 'border-borda',
+                  // A FASE ABERTA SÓ COM O CONTORNO AZUL (refino visual): o halo
+                  // de 3px somava um segundo contorno e brigava com a linha da
+                  // etapa aberta, que já é azul.
+                  atual ? 'border-marca-viva/70' : 'border-borda',
                 )}
               >
                 <div className="flex items-center gap-s2 px-s1 pb-s2">
@@ -6710,7 +6976,7 @@ export default function AnaliseCredito() {
                     <span
                       aria-hidden
                       className={cn(
-                        'font-display grid h-[22px] w-[22px] flex-none place-items-center rounded-full text-xs font-bold',
+                        'font-display grid h-[20px] w-[20px] flex-none place-items-center rounded-selo text-xs font-semibold tabular-nums',
                         atual ? 'bg-marca text-white' : 'bg-superficie-3 text-texto-2',
                       )}
                     >
@@ -6719,13 +6985,13 @@ export default function AnaliseCredito() {
                   )}
                   <h2
                     className={cn(
-                      'font-display text-corpo font-bold',
+                      'font-display text-corpo font-semibold',
                       f.discreta ? 'text-texto-2' : 'text-texto',
                     )}
                   >
                     {f.nome ?? 'Etapas'}
                   </h2>
-                  <span className="ml-auto text-sm font-bold tabular-nums text-texto-2">{total}</span>
+                  <span className="ml-auto text-sm font-semibold tabular-nums text-texto-2">{total}</span>
                 </div>
                 <ul className="m-0 grid list-none gap-s0.5 p-0">
                   {f.abas.map((a) => {
@@ -6750,7 +7016,7 @@ export default function AnaliseCredito() {
                             className={cn(
                               'truncate text-sm',
                               ativa
-                                ? 'font-bold text-marca-texto'
+                                ? 'font-semibold text-marca-texto'
                                 : vazia
                                   ? 'font-medium text-texto-3'
                                   : 'font-medium text-texto',
@@ -6761,7 +7027,7 @@ export default function AnaliseCredito() {
                           <span
                             className={cn(
                               'text-right text-sm tabular-nums',
-                              ativa ? 'font-bold text-marca-texto' : vazia ? 'font-medium text-texto-3' : 'font-bold text-texto',
+                              ativa ? 'font-semibold text-marca-texto' : vazia ? 'font-medium text-texto-3' : 'font-semibold text-texto',
                             )}
                           >
                             {n}
@@ -6842,13 +7108,13 @@ export default function AnaliseCredito() {
           // o texto inteiro no `title`: em duas linhas ela empurrava os cards.
           <div className="mb-s3 min-w-0">
             {faseAberta?.nome && (
-              <p className="font-display text-xs font-bold uppercase tracking-[.06em] text-marca-texto">
+              <p className="font-display text-xs font-semibold uppercase tracking-[.06em] text-marca-texto">
                 {faseAberta.discreta ? 'Fora do fluxo' : `Fase ${indiceDaFase + 1} · ${faseAberta.nome}`}
               </p>
             )}
-            <h2 className="font-display mt-s0.5 flex items-center gap-s2 text-xl font-bold tracking-tight text-texto">
+            <h2 className="font-display mt-s0.5 flex items-center gap-s2 text-xl font-semibold tracking-tight text-texto">
               {nomeDaColuna(abaAtual.label)}
-              <span className="rounded-full bg-marca-suave px-s2 py-s0.5 text-sm font-bold tabular-nums text-marca-texto">
+              <span className="rounded-selo bg-marca-suave px-s2 py-s0.5 text-sm font-semibold tabular-nums text-marca-texto">
                 {lista.length}
               </span>
             </h2>
@@ -6859,6 +7125,37 @@ export default function AnaliseCredito() {
                 <TextoComTermos texto={abaAtual.descricao} />
               </DescricaoDaEtapa>
             )}
+            {/* OS NÚMEROS DA ETAPA NUMA LINHA (refino visual, 30/11/2026): quanto
+                dinheiro está nela, pelo valor da triagem, e quantos cards
+                parados. Só o que se sabe: a soma diz de quantos cards ela é. */}
+            {lista.length > 0 &&
+              (() => {
+                const valores = lista.map((l) => valorDaTriagem(l)).filter((v): v is number => v !== null)
+                const soma = valores.reduce((t, v) => t + v, 0)
+                const parados = contagemDoFiltro.parados ?? 0
+                return (
+                  <p className="mt-s2 flex flex-wrap items-center gap-x-s4 gap-y-s1 text-sm text-texto-2">
+                    {valores.length > 0 && (
+                      <span className="tabular-nums" title={`Soma do Valor negociado (triagem) do Kommo: ${soma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}>
+                        <strong className="font-semibold text-texto">
+                          {soma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 2 })}
+                        </strong>{' '}
+                        em valor da triagem
+                        {valores.length < lista.length && (
+                          <span className="text-texto-3">
+                            {' '}
+                            ({valores.length} de {lista.length} cards com valor)
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    <span className={cn('tabular-nums', parados > 0 && 'text-aviso')}>
+                      <strong className={cn('font-semibold', parados > 0 ? 'text-aviso' : 'text-texto')}>{parados}</strong>{' '}
+                      {parados === 1 ? 'parado' : 'parados'} há {PRAZO_PARADO}+ dias
+                    </span>
+                  </p>
+                )
+              })()}
           </div>
         )}
 
@@ -6898,7 +7195,28 @@ export default function AnaliseCredito() {
                 ))}
               </div>
             )}
-            <label className="ml-auto flex h-controle w-[270px] items-center gap-s2 rounded-campo border border-borda-controle bg-superficie px-s3 text-texto-3 focus-within:border-anel focus-within:ring-[3px] focus-within:ring-anel/20 max-[900px]:w-full">
+            {filtrados.length > 0 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto max-[900px]:hidden"
+                icon={
+                  <ChevronDown
+                    className={cn('h-[14px] w-[14px] transition-transform', abertura.aberto && 'rotate-180')}
+                    aria-hidden
+                  />
+                }
+                onClick={() => setAbertura((a) => ({ aberto: !a.aberto, vez: a.vez + 1 }))}
+              >
+                {abertura.aberto ? 'Recolher todos' : 'Abrir todos'}
+              </Button>
+            )}
+            <label
+              className={cn(
+                'flex h-controle w-[270px] items-center gap-s2 rounded-campo border border-borda-controle bg-superficie px-s3 text-texto-3 focus-within:border-anel focus-within:ring-[3px] focus-within:ring-anel/20 max-[900px]:w-full',
+                filtrados.length === 0 && 'ml-auto',
+              )}
+            >
               <span className="sr-only">Ordenar</span>
               <History className={IC} aria-hidden />
               <select
@@ -6969,7 +7287,26 @@ export default function AnaliseCredito() {
           )
         ) : (
           <>
-            <div className="grid gap-s2">
+            {/* A TABELA DA ETAPA (refino visual, 30/11/2026, aprovado pelo dono):
+                cada card é uma linha, e as colunas se alinham entre as linhas
+                pela grade desta caixa (as linhas usam `subgrid`). No celular,
+                cada linha empilha o nome, os números e os botões. */}
+            <div
+              className="overflow-hidden rounded-cartao border border-borda bg-superficie min-[900px]:grid min-[900px]:[grid-template-columns:var(--colunas-da-etapa)]"
+              style={{ '--colunas-da-etapa': gradeDoResumo } as CSSProperties}
+            >
+              <div
+                aria-hidden
+                className="hidden border-b border-borda bg-superficie-2 px-s3 py-[9px] text-xs font-medium text-texto-2 min-[900px]:col-span-full min-[900px]:grid min-[900px]:grid-cols-subgrid min-[900px]:gap-x-s4"
+              >
+                <span />
+                <span>Credor · processo</span>
+                {colunasDoResumo.valor && <span className="text-right">Valor (triagem) · devedor</span>}
+                {colunasDoResumo.cotacao && <span className="text-right">Melhor cotação</span>}
+                {colunasDoResumo.fundos && <span>Fundos</span>}
+                <span className="text-right">Na etapa</span>
+                <span className="text-right">Ações</span>
+              </div>
               {filtrados.map((l) => (
                 <CardCredito
                   key={l.kommo_lead_id}
@@ -7100,6 +7437,8 @@ export default function AnaliseCredito() {
                     abaAtual?.escolhaDeProposta ? colunaDoId(abaAtual.escolhaDeProposta) : undefined
                   }
                   realcado={realce === l.kommo_lead_id}
+                  resumo={colunasDoResumo}
+                  abertura={abertura}
                 />
               ))}
             </div>

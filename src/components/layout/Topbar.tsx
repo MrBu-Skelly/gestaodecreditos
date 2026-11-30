@@ -193,7 +193,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
             className="flex items-center gap-s2 rounded-full border border-transparent py-s0.5 pl-s0.5 pr-s2 transition-colors hover:border-borda hover:bg-superficie-3"
           >
             <div
-              className="font-display flex h-[32px] w-[32px] items-center justify-center rounded-full bg-marca-suave text-xs font-bold text-marca-texto"
+              className="font-display flex h-[32px] w-[32px] items-center justify-center rounded-full bg-marca-suave text-xs font-semibold text-marca-texto"
               aria-hidden
             >
               {iniciais}
@@ -214,7 +214,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
                   e-mail, e o papel logo abaixo. */}
               <div className="flex items-center gap-s2 px-s2 py-s2">
                 <div
-                  className="font-display flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-marca-suave text-xs font-bold text-marca-texto"
+                  className="font-display flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-marca-suave text-xs font-semibold text-marca-texto"
                   aria-hidden
                 >
                   {iniciais}
