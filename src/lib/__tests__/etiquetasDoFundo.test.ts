@@ -60,9 +60,6 @@ describe('as etiquetas da precificação', () => {
       'Cotado PrecPago',
       'Reprovado PrecPago',
       'Erro PrecPago',
-      'Enviado K & WC Ativos',
-      'Cotado K & WC Ativos',
-      'Reprovado K & WC Ativos',
       'Enviado Precatur',
       'Cotado Precatur',
       'Reprovado Precatur',
@@ -89,7 +86,6 @@ describe('as etiquetas da precificação', () => {
       'PX Ativos',
       'Domus',
       'PrecPago',
-      'K & WC Ativos',
       'Precatur',
       'Carbon',
     ])
@@ -111,7 +107,7 @@ describe('as etiquetas da precificação', () => {
 describe('os atos de cada fundo', () => {
   it('três em cada fundo; o BTG, a PJus e a Domus com o Erro da plataforma (07/10/2026)', () => {
     const atos = Object.fromEntries(etiquetasPorDestino().map((g) => [g.destino, g.etiquetas.map((e) => e.ato)]))
-    for (const f of ['PX Ativos', 'K & WC Ativos', 'Precatur', 'Carbon']) {
+    for (const f of ['PX Ativos', 'Precatur', 'Carbon']) {
       expect(atos[f], f).toEqual(['Enviado', 'Cotado', 'Reprovado'])
     }
     // A DOMUS TAMBÉM (05/11/2026): plataforma própria, como a PJus e o BTG.
@@ -134,7 +130,7 @@ describe('comissoesDoFundo', () => {
   it('o BTG só aceita a limitada; os outros, limitada e spread', () => {
     expect(comissoesDoFundo('BTG')).toEqual(['limitada'])
     expect(comissoesDoFundo(' btg ')).toEqual(['limitada'])
-    for (const f of ['PJus', 'PX Ativos', 'Domus', 'K & WC Ativos', 'Precatur', 'Carbon']) {
+    for (const f of ['PJus', 'PX Ativos', 'Domus', 'Precatur', 'Carbon']) {
       expect(comissoesDoFundo(f), f).toEqual(['limitada', 'spread'])
     }
   })
@@ -168,7 +164,6 @@ describe('irmasDaEtiqueta', () => {
     expect(irmasDaEtiqueta('Enviado PJus')).toEqual(['Cotado PJus', 'Reprovado PJus', 'Erro PJus'])
     expect(irmasDaEtiqueta('Reprovado Carbon')).toEqual(['Enviado Carbon', 'Cotado Carbon'])
     // O "&" e o acento não confundem a troca.
-    expect(irmasDaEtiqueta('Cotado K & WC Ativos')).toEqual(['Enviado K & WC Ativos', 'Reprovado K & WC Ativos'])
     expect(irmasDaEtiqueta('cotado domus')).toEqual([
       'Enviado Domus',
       'Reprovado Domus',
@@ -248,7 +243,6 @@ describe('etiquetaCanonica', () => {
     expect(mesmaEtiqueta('Reprovado PJUS', 'Reprovado PJus')).toBe(true)
     expect(etiquetaCanonica('  REPROVADO   BTG  ')).toBe('Reprovado BTG')
     expect(etiquetaCanonica('ENVIADO DOMUS')).toBe('Enviado Domus')
-    expect(etiquetaCanonica('reprovado k & wc ativos')).toBe('Reprovado K & WC Ativos')
   })
 
   // O QUE NÃO ESTÁ NA LISTA NÃO PASSA — inclusive o que se PARECE com ela.

@@ -136,7 +136,9 @@ const FUNDOS: readonly FundoDaCasa[] = [
     comissoes: MODALIDADES_DA_COMISSAO,
     erroDePlataforma: true,
   },
-  { destino: 'K & WC Ativos', atos: ATOS_DA_PRECIFICACAO, artigo: 'da', comissoes: MODALIDADES_DA_COMISSAO },
+  // A K & WC ATIVOS SAIU (01/12/2026, pedido do dono): a casa deixou de trabalhar
+  // com ela. As etiquetas e o campo de cotação que ficaram nos cards antigos
+  // seguem no Kommo, agora como etiqueta de fora da lista — como as da Invest.
   { destino: 'Precatur', atos: ATOS_DA_PRECIFICACAO, artigo: 'da', comissoes: MODALIDADES_DA_COMISSAO },
   { destino: 'Carbon', atos: ATOS_DA_PRECIFICACAO, artigo: 'da', comissoes: MODALIDADES_DA_COMISSAO },
 ]

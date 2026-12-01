@@ -512,7 +512,7 @@ describe('o campo do fundo, pelo nome', () => {
     expect(ehGrupoDasCotacoes('Principal')).toBe(false)
   })
 
-  it('acha os oito fundos, e "PJUS" serve à PJus', () => {
+  it('acha os sete fundos, e "PJUS" serve à PJus (a K & WC saiu em 01/12/2026)', () => {
     const campos = [
       campo(1, 'PJUS'),
       campo(2, 'BTG'),
@@ -527,7 +527,7 @@ describe('o campo do fundo, pelo nome', () => {
       const r = campoDoFundo(f, campos, grupos)
       return r.ok ? r.campo.id : null
     })
-    expect(ids).toEqual([1, 2, 3, 4, 8, 5, 6, 7])
+    expect(ids).toEqual([1, 2, 3, 4, 8, 6, 7])
   })
 
   it('prefere o do grupo Cotações/propostas ao de mesmo nome noutra aba', () => {

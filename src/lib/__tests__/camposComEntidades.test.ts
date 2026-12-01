@@ -23,7 +23,7 @@ describe('nomes com entidades HTML', () => {
     expect(mesmaEtiqueta('Cotado K &amp; WC Ativos', 'Cotado K & WC Ativos')).toBe(true)
   })
 
-  it('o card com os campos da consulta mostra as 6 propostas', () => {
+  it('o card com os campos da consulta mostra as 5 propostas — a da K & WC, que saiu em 01/12/2026, não', () => {
     const card = {
       tags: [],
       tags_em: {},
@@ -41,9 +41,8 @@ describe('nomes com entidades HTML', () => {
       },
     }
     const p = propostasCadastradas(card as never)
-    expect(p.map((l) => l.fundo)).toEqual(['PJus', 'BTG', 'PX Ativos', 'Domus', 'K & WC Ativos', 'Precatur'])
+    expect(p.map((l) => l.fundo)).toEqual(['PJus', 'BTG', 'PX Ativos', 'Domus', 'Precatur'])
     expect(p.every((l) => l.cotacao?.proposta !== null)).toBe(true)
-    expect(cotacoesDoCard(card.raw.custom_fields_values)['K & WC Ativos']?.proposta).not.toBeNull()
   })
 
   it('o texto à mão com "&amp;" aparece com "&"', () => {
