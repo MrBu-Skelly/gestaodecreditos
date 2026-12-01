@@ -168,7 +168,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * foi confirmada, porque só um novo login com conexão a completa.
    */
   async function signOut(): Promise<{ error: string | null }> {
-    const { error } = await supabase.auth.signOut()
+    // SÓ ESTE DISPOSITIVO (01/12/2026): o padrão do auth-js é `global`, que
+    // encerra a conta em TODOS os computadores. Com a mesma conta aberta em
+    // mais de uma máquina do escritório, um Sair derrubava a sessão dos outros
+    // — que seguiam na tela recebendo "Acesso não autorizado" das funções. O
+    // `local` ainda revoga no servidor a sessão deste navegador, então o
+    // terminal compartilhado continua protegido (ver abaixo).
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
     // A SESSÃO CAI ANTES DO PERFIL. Na ordem inversa, o perfil a null desfazia a
     // tela de acesso desativado (acessoDesativado depende dele) com a sessão ainda
     // de pé, e a plataforma aparecia por um instante para quem foi desligado.

@@ -147,9 +147,37 @@ export async function sessaoRecusada(error: unknown): Promise<boolean> {
 async function invocarComSessaoRenovada<T>(name: string, body: Record<string, unknown> | FormData) {
   const r = await supabase.functions.invoke<T>(name, { body })
   if (!r.error || !(await sessaoRecusada(r.error))) return r
-  const { data } = await supabase.auth.refreshSession().catch(() => ({ data: { session: null } }))
-  if (!data.session) return r
+  const { data, error } = await supabase.auth
+    .refreshSession()
+    .catch((e: unknown) => ({ data: { session: null }, error: e }))
+  if (!data.session) {
+    // A SESSÃO MORREU NO SERVIDOR (01/12/2026): o auth-js guarda a sessão
+    // enquanto o token de acesso não vence (até 1 h), mesmo com a renovação
+    // recusada — e a aba seguia "logada", com cada função respondendo 401. Foi
+    // o "Sincronização Kommo: Acesso não autorizado" repetido por 15 minutos,
+    // depois que alguém saiu da mesma conta em outro computador. Aqui ela cai
+    // de vez: a plataforma volta ao login e diz por quê.
+    if (sessaoEncerradaNoServidor(error)) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      throw new Error(SESSAO_ENCERRADA)
+    }
+    return r
+  }
   return supabase.functions.invoke<T>(name, { body })
+}
+
+export const SESSAO_ENCERRADA =
+  'Sua sessão foi encerrada — em geral porque alguém clicou em Sair com esta mesma conta em outro computador. Entre novamente.'
+
+/**
+ * A renovação foi RECUSADA pelo servidor de autenticação (sessão apagada,
+ * refresh token inexistente ou já usado) — e não falhou por rede ou 5xx, caso
+ * em que a sessão pode estar boa e derrubá-la tiraria do sistema quem só
+ * pegou um soluço. Exportada só para o teste.
+ */
+export function sessaoEncerradaNoServidor(error: unknown): boolean {
+  const s = (error as { status?: unknown } | null)?.status
+  return typeof s === 'number' && s >= 400 && s < 500 && s !== 408 && s !== 429
 }
 
 /**

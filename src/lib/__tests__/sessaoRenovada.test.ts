@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { sessaoRecusada, erroDaFuncao } from '@/lib/functions'
+import { sessaoRecusada, erroDaFuncao, sessaoEncerradaNoServidor } from '@/lib/functions'
 
 const falha = (corpo: string, status: number) => ({
   message: 'Edge Function returned a non-2xx status code',
@@ -54,5 +54,21 @@ describe('o servidor', () => {
     for (const acao of ['vigiar', 'gerar', 'rascunho', 'enviar']) {
       expect(f).toMatch(new RegExp(`async function ${acao}\\(req[^)]*\\)[^{]*\\{\\r?\\n\\s+const caller = await getCallerAtivo\\(req, svc\\)`))
     }
+  })
+})
+
+// A renovação recusada pelo servidor derruba a sessão (vai ao login); a que
+// falhou por rede ou 5xx, não — quem pegou um soluço continua dentro.
+describe('sessaoEncerradaNoServidor', () => {
+  it('refresh token inexistente (400) e sessão apagada (403) encerram', () => {
+    expect(sessaoEncerradaNoServidor({ status: 400, code: 'refresh_token_not_found' })).toBe(true)
+    expect(sessaoEncerradaNoServidor({ status: 403, code: 'session_not_found' })).toBe(true)
+  })
+  it('rede, 5xx, 429 e erro sem status não encerram', () => {
+    expect(sessaoEncerradaNoServidor({ status: 0 })).toBe(false)
+    expect(sessaoEncerradaNoServidor({ status: 503 })).toBe(false)
+    expect(sessaoEncerradaNoServidor({ status: 429 })).toBe(false)
+    expect(sessaoEncerradaNoServidor(new TypeError('Failed to fetch'))).toBe(false)
+    expect(sessaoEncerradaNoServidor(null)).toBe(false)
   })
 })
