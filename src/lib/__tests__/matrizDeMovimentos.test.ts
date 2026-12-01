@@ -188,9 +188,15 @@ const MOVIMENTOS_INTERNO: [string, Movimento[]][] = [
 
 /** O EXTERNO, na ordem do kanban; as `col-*` são só leitura e não movem nada. */
 const MOVIMENTOS_EXTERNO: [string, Movimento[]][] = [
-  // A QUALIFICAÇÃO SÓ ENCAMINHA (`interrompe: false`): recusa e diligência
-  // passam pela revisão.
-  ['ext-qualificacao', [['Enviar para revisão', 111533972, 'aprovar']]],
+  // A QUALIFICAÇÃO ENCAMINHA À REVISÃO OU À DILIGÊNCIA (01/12/2026); a recusa
+  // continua só na revisão (`interrompe: false`).
+  [
+    'ext-qualificacao',
+    [
+      ['Enviar para revisão', 111533972, 'aprovar'],
+      ['Enviar para diligência', 111533996, 'diligenciar'],
+    ],
+  ],
   [
     'ext-revisao',
     [

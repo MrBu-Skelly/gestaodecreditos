@@ -606,8 +606,21 @@ export const TRILHAS_PRECATORIO: DefSubdivisao[] = [
         // autos e passa adiante. Recusar e exigir diligência saíam daqui direto,
         // sem segunda leitura — e a revisão, que existe para ler o que a casa
         // decide, só via o que tinha sido aprovado. Agora tudo passa por ela.
+        //
+        // A DILIGÊNCIA VOLTOU AO CONCLUIR (01/12/2026, pedido do dono): quem
+        // qualifica e vê que falta peça manda direto para a diligência, sem
+        // ocupar a revisão. A RECUSA continua só na revisão — por isso a
+        // diligência entra como saída declarada aqui, e o `interrompe: false`
+        // segue barrando o "Reprovar crédito".
         saidas: [
           { colunaKommo: 'REVISÃO DA QUALIFICAÇÃO', statusId: 111533972, label: 'Enviar para revisão', variant: 'secondary' },
+          {
+            colunaKommo: 'DILIGÊNCIA',
+            statusId: 111533996,
+            label: 'Enviar para diligência',
+            variant: 'warning',
+            papel: 'diligenciar',
+          },
         ],
         interrompe: false,
       },

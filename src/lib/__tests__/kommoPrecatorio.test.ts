@@ -625,11 +625,17 @@ describe('abas da trilha Externa', () => {
    * ninguém decidir isso é o tipo de coisa que se descobre pelo card que já se
    * moveu.
    */
-  it('a Qualificação só encaminha para a revisão', () => {
+  //
+  // DESDE 01/12/2026 A DILIGÊNCIA VOLTOU (pedido do dono): quem qualifica pode
+  // mandar direto para a diligência. A RECUSA é que continua só na revisão — é
+  // ela a ausência que este teste guarda agora.
+  it('a Qualificação encaminha para a revisão ou para a diligência, e não recusa', () => {
     const qualificacao = abas.find((a) => a.key === 'ext-qualificacao')!
-    expect(qualificacao.acoes.map((x) => x.papel)).toEqual(['aprovar'])
+    expect(qualificacao.acoes.map((x) => x.papel)).toEqual(['aprovar', 'diligenciar'])
     expect(qualificacao.acoes[0].statusId).toBe(idExt('REVISÃO DA QUALIFICAÇÃO'))
     expect(qualificacao.acoes[0].label).toBe('Enviar para revisão')
+    expect(qualificacao.acoes[1].statusId).toBe(idExt('DILIGÊNCIA'))
+    expect(qualificacao.acoes[1].label).toBe('Enviar para diligência')
   })
 
   /**
