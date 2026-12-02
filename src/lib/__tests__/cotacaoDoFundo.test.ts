@@ -530,6 +530,19 @@ describe('o campo do fundo, pelo nome', () => {
     expect(ids).toEqual([1, 2, 3, 4, 8, 6, 7])
   })
 
+  // O CAMPO DA PRECPAGO CRIADO À MÃO (02/12/2026): "Pré-Pago", sem o C, também
+  // é o dela — na escrita e na leitura da proposta.
+  it('"Pré-Pago" e "Prec Pago" servem à PrecPago', () => {
+    for (const nome of ['PrecPago', 'Prec Pago', 'Pré-Pago', 'PREPAGO']) {
+      const r = campoDoFundo('PrecPago', [campo(9, nome)], grupos)
+      expect(r.ok && r.campo.id, nome).toBe(9)
+    }
+    const lidas = cotacoesDoCard([{ field_name: 'Pré-Pago', values: [{ value: 'R$ 500.000,00 / R$ 20.000,00' }] }])
+    expect(lidas['PrecPago']?.proposta).toBe(50_000_000) // em centavos
+    // …e a outra grafia não vaza para os outros fundos.
+    expect(campoDoFundo('PJus', [campo(9, 'Pré-Pago')], grupos).ok).toBe(false)
+  })
+
   it('prefere o do grupo Cotações/propostas ao de mesmo nome noutra aba', () => {
     const r = campoDoFundo('BTG', [campo(10, 'BTG', 'leads_1'), campo(11, 'BTG', 'leads_9')], grupos)
     expect(r.ok && r.campo.id).toBe(11)

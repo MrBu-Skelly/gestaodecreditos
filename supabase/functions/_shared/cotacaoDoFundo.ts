@@ -598,6 +598,21 @@ export function chaveDoNome(nome: unknown): string {
   return normalizarEtiqueta(nome).replace(/[^A-Z0-9]/g, '')
 }
 
+/**
+ * OUTRAS GRAFIAS DO CAMPO DE UM FUNDO, pela chave (02/12/2026): o campo da
+ * PrecPago foi criado no Kommo à mão, e "Pré-Pago" (sem o C) é a grafia que a
+ * fala e o teclado produzem. Sem isto, a cotação falharia com "falta o campo".
+ */
+const OUTRAS_CHAVES_DO_FUNDO: Readonly<Record<string, readonly string[]>> = {
+  PRECPAGO: ['PREPAGO'],
+}
+
+/** As chaves que valem para o campo deste fundo — a do nome e as outras grafias. */
+export function chavesDoFundo(fundo: unknown): ReadonlySet<string> {
+  const k = chaveDoNome(fundo)
+  return new Set([k, ...(OUTRAS_CHAVES_DO_FUNDO[k] ?? [])])
+}
+
 /** "Cotações/propostas", "Cotacoes / Propostas", "Cotações e propostas"… */
 export function ehGrupoDasCotacoes(nome: unknown): boolean {
   const k = chaveDoNome(nome)
@@ -619,8 +634,8 @@ export function campoDoFundo(
   campos: readonly CampoDoKommo[],
   grupos: readonly GrupoDoKommo[],
 ): { ok: true; campo: CampoDoKommo } | { ok: false; erro: string } {
-  const chave = chaveDoNome(fundo)
-  const candidatos = campos.filter((c) => chaveDoNome(c.name) === chave)
+  const chaves = chavesDoFundo(fundo)
+  const candidatos = campos.filter((c) => chaves.has(chaveDoNome(c.name)))
   const doGrupo = new Set(grupos.filter((g) => ehGrupoDasCotacoes(g.name)).map((g) => g.id))
   const noGrupo = candidatos.filter((c) => c.group_id != null && doGrupo.has(c.group_id))
   const escolhidos = noGrupo.length > 0 ? noGrupo : candidatos
@@ -687,9 +702,9 @@ export function cotacoesDoCard(
 ): Record<string, CotacaoLida | null> {
   const fora: Record<string, CotacaoLida | null> = {}
   for (const fundo of fundos) {
-    const chave = chaveDoNome(fundo)
+    const chaves = chavesDoFundo(fundo)
     const lidas = (valores ?? [])
-      .filter((v) => chaveDoNome(v.field_name) === chave)
+      .filter((v) => chaves.has(chaveDoNome(v.field_name)))
       .map((v) => lerCotacao(textoDoValor(v)))
       .filter((l): l is CotacaoLida => l !== null)
     fora[fundo] = lidas.find((l) => l.proposta !== null) ?? lidas[0] ?? null
