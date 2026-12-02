@@ -527,7 +527,7 @@ describe('o campo do fundo, pelo nome', () => {
       const r = campoDoFundo(f, campos, grupos)
       return r.ok ? r.campo.id : null
     })
-    expect(ids).toEqual([1, 2, 3, 4, 8, 6, 7])
+    expect(ids).toEqual([1, 2, 3, 8, 4, 6, 7])
   })
 
   // O CAMPO DA PRECPAGO CRIADO À MÃO (02/12/2026): "Pré-Pago", sem o C, também

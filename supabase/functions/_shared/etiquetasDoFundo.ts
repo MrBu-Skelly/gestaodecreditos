@@ -114,6 +114,18 @@ const FUNDOS: readonly FundoDaCasa[] = [
     erroDePlataforma: true,
   },
   { destino: 'PX Ativos', atos: ATOS_DA_PRECIFICACAO, artigo: 'da', comissoes: MODALIDADES_DA_COMISSAO },
+  // NA ORDEM DO KOMMO (02/12/2026, pedido do dono): a PrecPago antes da Domus,
+  // como as linhas do grupo "Cotações/propostas" do card.
+  // A PRECPAGO (30/11/2026, pedido do dono): fundo novo que "se parece com a
+  // PJus e com a Domus" — a casa cadastra o precatório na plataforma deles e
+  // envia. Por isso o "Erro PrecPago", como o das outras plataformas.
+  {
+    destino: 'PrecPago',
+    atos: ATOS_DA_PRECIFICACAO,
+    artigo: 'da',
+    comissoes: MODALIDADES_DA_COMISSAO,
+    erroDePlataforma: true,
+  },
   // A DOMUS NO LUGAR DA INVEST PRECATÓRIOS (05/11/2026, pedido do dono): a casa
   // deixou de trabalhar com a Invest e fechou com a Domus, que tem plataforma
   // própria — por isso o "Erro Domus", como o da PJus e o do BTG. As etiquetas
@@ -121,16 +133,6 @@ const FUNDOS: readonly FundoDaCasa[] = [
   // fora da lista (cinza, com o "x" para tirar).
   {
     destino: 'Domus',
-    atos: ATOS_DA_PRECIFICACAO,
-    artigo: 'da',
-    comissoes: MODALIDADES_DA_COMISSAO,
-    erroDePlataforma: true,
-  },
-  // A PRECPAGO (30/11/2026, pedido do dono): fundo novo que "se parece com a
-  // PJus e com a Domus" — a casa cadastra o precatório na plataforma deles e
-  // envia. Por isso o "Erro PrecPago", como o das outras plataformas.
-  {
-    destino: 'PrecPago',
     atos: ATOS_DA_PRECIFICACAO,
     artigo: 'da',
     comissoes: MODALIDADES_DA_COMISSAO,
