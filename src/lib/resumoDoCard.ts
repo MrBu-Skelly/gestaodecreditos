@@ -166,6 +166,21 @@ function maisNovasPrimeiro(notas: readonly NotaComTexto[] | null | undefined): N
  */
 const RE_BASE_DA_COTACAO = /valor l[ií]quido validado de (R\$\s*[\d.]+,\d{2})/i
 
+/** "R$ 210.022,57 / R$ 37.062,81 (Spread de 15%)": a final e a comissão da cotação registrada. */
+const RE_FINAL_E_COMISSAO = /(R\$\s*[\d.]+,\d{2})\s*\/\s*(R\$\s*[\d.]+,\d{2})\s*\(Spread/i
+
+/**
+ * A "BASE" ERA A PROPOSTA? Antes de a janela ter a exceção (07/12/2026), o time
+ * digitava a proposta no campo do líquido, e a nota dizia "sobre o valor líquido
+ * validado de" um número que era final + comissão. Esse número não é o líquido.
+ */
+function baseEraAProposta(texto: string, baseCentavos: number): boolean {
+  const m = texto.match(RE_FINAL_E_COMISSAO)
+  const final = m ? lerReais(m[1]) : null
+  const comissao = m ? lerReais(m[2]) : null
+  return final !== null && comissao !== null && Math.abs(final + comissao - baseCentavos) <= 2
+}
+
 /**
  * O VALOR DO CRÉDITO NA LINHA, da fonte mais confiável que o card tiver:
  *
@@ -191,9 +206,10 @@ export function valorDoCard(card: CardComNotas): ValorDoCard | null {
     }
   }
   for (const n of maisNovasPrimeiro(card.notas)) {
-    const m = String(n.texto ?? '').match(RE_BASE_DA_COTACAO)
+    const texto = String(n.texto ?? '')
+    const m = texto.match(RE_BASE_DA_COTACAO)
     const centavos = m ? lerReais(m[1]) : null
-    if (centavos && centavos > 0) {
+    if (centavos && centavos > 0 && !baseEraAProposta(texto, centavos)) {
       return { reais: centavos / 100, fonte: 'cotacao', origem: 'Valor líquido validado, da anotação da última cotação' }
     }
   }

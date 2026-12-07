@@ -22,6 +22,7 @@ import {
   lerPercentual,
   lerReais,
   resumoDoSpread,
+  spreadGravadoSobreAProposta,
   textoDaCotacao,
   validarCotacao,
   valorDigitadoDaCotacao,
@@ -320,8 +321,11 @@ describe('textoDaCotacao — o spread com percentual', () => {
 describe('resumoDoSpread (a linha da prévia)', () => {
   it('a comissão com o percentual e a proposta final', () => {
     const r = resumoDoSpread(spread(85_000_000, 500))
-    expect(r).toEqual({ comissao: 'Comissão (5%): R$ 42.500,00', final: 'Proposta final: R$ 807.500,00' })
-    expect(`${r!.comissao} · ${r!.final}`).toBe('Comissão (5%): R$ 42.500,00 · Proposta final: R$ 807.500,00')
+    // Sem base, o percentual incide na proposta — e a prévia diz isso (07/12/2026).
+    expect(r).toEqual({
+      comissao: 'Comissão (5% sobre a proposta de R$ 850.000,00): R$ 42.500,00',
+      final: 'Proposta final: R$ 807.500,00',
+    })
   })
   it('fora do spread com percentual, null', () => {
     expect(resumoDoSpread({ propostaCentavos: 1, comissao: { modalidade: 'spread' } })).toBeNull()
@@ -719,7 +723,7 @@ describe('o spread sobre o valor líquido validado', () => {
       expect(r).toEqual({ ok: true, cotacao: spread(85_000_000, 500) })
       if (r.ok) {
         expect(textoDaCotacao(r.cotacao)).toBe('R$ 807.500,00 / R$ 42.500,00 (Spread de 5%)')
-        expect(resumoDoSpread(r.cotacao)?.comissao).toBe('Comissão (5%): R$ 42.500,00')
+        expect(resumoDoSpread(r.cotacao)?.comissao).toBe('Comissão (5% sobre a proposta de R$ 850.000,00): R$ 42.500,00')
       }
     }
     // E a de antes dela (sem percentual) também: "R$ X / Spread".
@@ -838,5 +842,40 @@ describe('o BTG sem spread', () => {
       comissao: 4_000_000,
       foraDoFundo: false,
     })
+  })
+})
+
+// A EXCEÇÃO DO SPREAD (regra do dono, 07/12/2026): a regra é o percentual sobre o
+// líquido validado; quando o deságio fica alto demais, sobre o valor da proposta.
+// Ao recotar, a janela reconhece a exceção pela conta do que está gravado.
+describe('spreadGravadoSobreAProposta', () => {
+  // Domus 15%, proposta de R$ 247.085,38: comissão R$ 37.062,81 e final R$ 210.022,57.
+  const lida = lerCotacao('R$ 210.022,57 / R$ 37.062,81 (Spread de 15%)')
+  it('a comissão é o percentual sobre a proposta: é a exceção', () => {
+    expect(spreadGravadoSobreAProposta(lida)).toBe(true)
+    expect(spreadGravadoSobreAProposta(lida, 77_450_000)).toBe(true)
+  })
+  it('a comissão sai do líquido: é a regra', () => {
+    // 5% sobre o líquido de R$ 800.000,00, proposta de R$ 850.000,00.
+    expect(spreadGravadoSobreAProposta(lerCotacao('R$ 810.000,00 / R$ 40.000,00 (Spread de 5%)'), 80_000_000)).toBe(false)
+    expect(spreadGravadoSobreAProposta(lerCotacao('R$ 810.000,00 / R$ 40.000,00 (Spread de 5%)'))).toBe(false)
+  })
+  it('líquido igual à proposta: vale a regra', () => {
+    expect(spreadGravadoSobreAProposta(lida, 24_708_538)).toBe(false)
+  })
+  it('limitada, spread antigo e nada: não', () => {
+    expect(spreadGravadoSobreAProposta(lerCotacao('R$ 850.000,00 / R$ 40.000,00'))).toBe(false)
+    expect(spreadGravadoSobreAProposta(lerCotacao('R$ 850.000,00 / Spread'))).toBe(false)
+    expect(spreadGravadoSobreAProposta(null)).toBe(false)
+  })
+  it('a cotação da exceção vai sem base, e o servidor a aceita sobre a proposta', () => {
+    const v = validarCotacao(
+      { propostaCentavos: 24_708_538, comissao: { modalidade: 'spread', percentualCentesimos: 1500 } },
+      { exigirPercentualNoSpread: true, exigirBaseNoSpread: false, fundo: 'Domus' },
+    )
+    expect(v.ok).toBe(true)
+    if (!v.ok) return
+    expect(textoDaCotacao(v.cotacao)).toBe('R$ 210.022,57 / R$ 37.062,81 (Spread de 15%)')
+    expect(resumoDoSpread(v.cotacao)?.comissao).toBe('Comissão (15% sobre a proposta de R$ 247.085,38): R$ 37.062,81')
   })
 })
