@@ -16,6 +16,7 @@ import {
   Users,
   ChevronRight,
   ChevronDown,
+  Mail,
 } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { invokeFunction } from '@/lib/functions'
@@ -48,6 +49,7 @@ import { SyncStatus } from '@/components/ui/SyncStatus'
 import { Modal } from '@/components/ui/Modal'
 import { Combobox, MultiCombobox, type OpcaoCombo } from '@/components/ui/Combobox'
 import { PeticaoModal } from '@/components/PeticaoModal'
+import { EmailDaTarefaModal } from '@/components/EmailDaTarefaModal'
 import { NumeroProcessoDrive } from '@/components/NumeroProcessoDrive'
 import type { Apenso, Processo } from '@/lib/types'
 import { useAuth } from '@/contexts/AuthContext'
@@ -286,6 +288,8 @@ export default function TarefasAdvbox() {
   // Tarefa cuja janela de petição está aberta. Guarda a tarefa toda, e não só o
   // id: a janela precisa da descrição para sugerir o modelo.
   const [peticaoDe, setPeticaoDe] = useState<TarefaAdvbox | null>(null)
+  // Tarefa cuja janela de e-mail ao juízo está aberta.
+  const [emailDe, setEmailDe] = useState<TarefaAdvbox | null>(null)
 
   const [busca, setBusca] = useState('')
   // Padrão ao abrir: tarefas fatais (com prazo). Só duas visões — "Todas"
@@ -654,6 +658,7 @@ export default function TarefasAdvbox() {
                   aberta={abertas.has(t.id)}
                   onAlternar={() => alternar(t.id)}
                   onPeticao={() => setPeticaoDe(t)}
+                  onEmail={() => setEmailDe(t)}
                 />
               ))}
             </Fragment>
@@ -690,6 +695,16 @@ export default function TarefasAdvbox() {
         // crédito — cada tarefa se escreve com um recorte diferente do processo.
         tarefaId={peticaoDe ? String(peticaoDe.id) : null}
       />
+
+      {/* O mesmo crédito e o mesmo apenso da petição: de quem é o pedido, e em
+          quais autos. */}
+      <EmailDaTarefaModal
+        open={!!emailDe}
+        onClose={() => setEmailDe(null)}
+        tarefa={emailDe}
+        processo={emailDe ? resolveCredito(emailDe.processo) : null}
+        apenso={emailDe ? resolveApenso(emailDe.processo ?? '') : null}
+      />
     </div>
   )
 }
@@ -699,7 +714,7 @@ function Avatar({ nome, className }: { nome: string; className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'font-display grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-marca-suave text-[10px] font-semibold leading-none text-marca-texto',
+        'font-display grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-marca-suave text-xs font-semibold leading-none text-marca-texto',
         className,
       )}
     >
@@ -718,6 +733,7 @@ function LinhaDaTarefa({
   aberta,
   onAlternar,
   onPeticao,
+  onEmail,
 }: {
   tarefa: TarefaAdvbox
   credito: Processo | null
@@ -726,6 +742,7 @@ function LinhaDaTarefa({
   aberta: boolean
   onAlternar: () => void
   onPeticao: () => void
+  onEmail: () => void
 }) {
   const dias = t.date_deadline ? diasAtePrazo(hoje, t.date_deadline) : null
   const prazo = dias !== null ? seloDoPrazo(dias) : null
@@ -880,7 +897,7 @@ function LinhaDaTarefa({
             <Avatar key={i} nome={r} className="ring-2 ring-superficie" />
           ))}
           {resp.length > 3 && (
-            <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-superficie-3 px-[4px] text-[10px] font-semibold text-texto-2 ring-2 ring-superficie">
+            <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-superficie-3 px-[4px] text-xs font-semibold leading-none text-texto-2 ring-2 ring-superficie">
               +{resp.length - 3}
             </span>
           )}
@@ -890,16 +907,28 @@ function LinhaDaTarefa({
         </div>
         {/* "GERAR PETIÇÃO" FANTASMA (T2): secundário em toda linha. Entre 900 e
             1280px, só o ícone (o nome no `title` e no leitor de tela). */}
-        <Button
-          size="sm"
-          variant="ghost"
-          title="Gerar petição"
-          icon={<FileText className="h-[16px] w-[16px]" />}
-          onClick={onPeticao}
-          className="min-[900px]:justify-self-end"
-        >
-          <span className="min-[900px]:max-[1279px]:sr-only">Gerar petição</span>
-        </Button>
+        {/* AO LADO, O E-MAIL AO JUÍZO (07/12/2026): para a tarefa que se resolve
+            com um pedido à serventia ou ao gabinete, e não com uma peça. */}
+        <div className="flex items-center gap-s1 min-[900px]:justify-self-end">
+          <Button
+            size="sm"
+            variant="ghost"
+            title="Gerar petição"
+            icon={<FileText className="h-[16px] w-[16px]" />}
+            onClick={onPeticao}
+          >
+            <span className="min-[900px]:max-[1279px]:sr-only">Gerar petição</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            title="Gerar e-mail à serventia ou ao gabinete"
+            icon={<Mail className="h-[16px] w-[16px]" />}
+            onClick={onEmail}
+          >
+            <span className="min-[900px]:max-[1279px]:sr-only">Gerar e-mail</span>
+          </Button>
+        </div>
       </div>
 
       {aberta && (
