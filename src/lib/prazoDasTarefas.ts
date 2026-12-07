@@ -95,3 +95,61 @@ export function agruparPorPrazo<T>(
     grupos[g].sort((a, b) => prazo(a).localeCompare(prazo(b)))
   return grupos
 }
+
+// ------------------------------------------------------------ sem prazo
+
+/**
+ * AS SEM PRAZO EM TRÊS GRUPOS PELA IDADE (redesenho de Tarefas, 07/12/2026):
+ * eram uma lista corrida — 41 cartões sem nenhum corte —, e a tarefa esquecida
+ * há dois meses ficava no fundo, igual à de ontem. Sem termo final não há o que
+ * vencer, mas há o que envelhecer: o corte é a data de início (ou de criação).
+ */
+export type GrupoSemPrazo = 'recentes' | 'no_mes' | 'antigas'
+
+export const GRUPOS_SEM_PRAZO: readonly { chave: GrupoSemPrazo; titulo: string }[] = [
+  { chave: 'recentes', titulo: 'Últimos 7 dias' },
+  { chave: 'no_mes', titulo: 'De 8 a 30 dias' },
+  { chave: 'antigas', titulo: 'Há mais de 30 dias' },
+]
+
+/** O grupo pela idade em dias (0 = hoje). Data no futuro conta como recente. */
+export function grupoSemPrazo(idade: number): GrupoSemPrazo {
+  if (idade <= 7) return 'recentes'
+  if (idade <= 30) return 'no_mes'
+  return 'antigas'
+}
+
+/**
+ * As tarefas SEM PRAZO, separadas pela idade. Dentro de cada grupo, a mais nova
+ * primeiro (a ordem que a tela já tinha). Sem data nenhuma, vai para as antigas,
+ * no fim: não dá para dizer que é recente.
+ */
+export function agruparSemPrazo<T>(
+  tarefas: readonly T[],
+  hoje: string,
+  dataDe: (t: T) => string | null | undefined,
+): Record<GrupoSemPrazo, T[]> {
+  const grupos: Record<GrupoSemPrazo, T[]> = { recentes: [], no_mes: [], antigas: [] }
+  const data = (t: T) => (dataDe(t) ?? '').slice(0, 10)
+  for (const t of tarefas) {
+    const d = data(t)
+    grupos[d ? grupoSemPrazo(-diasAtePrazo(hoje, d)) : 'antigas'].push(t)
+  }
+  for (const g of Object.values(grupos)) g.sort((a, b) => data(b).localeCompare(data(a)))
+  return grupos
+}
+
+/**
+ * Quantas tarefas cada responsável tem, da que mais tem para a que menos tem
+ * (empate: ordem alfabética). O nome vem do ADVBOX em caixa alta; a contagem é
+ * pelo nome como veio, para o filtro casar exatamente.
+ */
+export function contarPorResponsavel(
+  tarefas: readonly { responsaveis?: readonly string[] | null }[],
+): { nome: string; qtd: number }[] {
+  const n = new Map<string, number>()
+  for (const t of tarefas) for (const r of new Set(t.responsaveis ?? [])) n.set(r, (n.get(r) ?? 0) + 1)
+  return [...n]
+    .map(([nome, qtd]) => ({ nome, qtd }))
+    .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, 'pt-BR'))
+}

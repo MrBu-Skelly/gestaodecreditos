@@ -1,12 +1,22 @@
 import {
+  Fragment,
   useEffect,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from 'react'
-import { Plus, Flame, Star, FileText, X, Clock, Users } from 'lucide-react'
+import {
+  Plus,
+  Flame,
+  Star,
+  FileText,
+  X,
+  Clock,
+  Users,
+  ChevronRight,
+  ChevronDown,
+} from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { invokeFunction } from '@/lib/functions'
 import { processosCrud, requerimentosCrud, apensosCrud } from '@/lib/queries'
@@ -14,16 +24,22 @@ import { cn } from '@/lib/cn'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Chip } from '@/components/ui/Chip'
 import { Field, Input, Textarea } from '@/components/ui/Field'
-import { CampoDeBusca, Partes, TituloDoGrupo } from '@/components/operacional/Pecas'
+import { CampoDeBusca, Partes } from '@/components/operacional/Pecas'
+import { Selo, icSelo } from '@/components/analise/Pecas'
 import { casaBusca } from '@/lib/buscaDaTela'
 import {
   agruparPorPrazo,
+  agruparSemPrazo,
+  contarPorResponsavel,
   diasAtePrazo,
   GRUPOS_DO_PRAZO,
+  GRUPOS_SEM_PRAZO,
   prazoCurto,
   seloDoPrazo,
   type GrupoDoPrazo,
+  type GrupoSemPrazo,
   type TomDoPrazo,
 } from '@/lib/prazoDasTarefas'
 import { tarefaAlterada } from '@/lib/formularioDaTarefa'
@@ -37,13 +53,14 @@ import type { Apenso, Processo } from '@/lib/types'
 import { useAuth } from '@/contexts/AuthContext'
 import { Loading, ErrorState, EmptyState, SemResultado } from '@/components/ui/Table'
 import { useToast } from '@/components/ui/Toast'
-import { formatCNJ, formatNome, hojeISO, onlyDigits as dig, sentenceCase } from '@/lib/format'
+import { formatCNJ, formatDate, formatNome, hojeISO, onlyDigits as dig, sentenceCase } from '@/lib/format'
 import { perguntarDescarte } from '@/lib/descarte'
 import { LEMBRAR, useEscolhaLembrada } from '@/lib/lembrarNaTela'
 import { BotaoCopiar } from '@/components/BotaoCopiar'
 import { useHojeQueAnda } from '@/lib/hojeQueAnda'
 
 const VISOES_DO_PRAZO = ['fatais', 'sem_prazo'] as const
+type Visao = (typeof VISOES_DO_PRAZO)[number]
 
 // ---------- Tipos vindos da Edge Function advbox-tarefas ----------
 interface TarefaAdvbox {
@@ -102,38 +119,7 @@ const FORM_VAZIO: FormState = {
   comments: '',
 }
 
-// Observação com no máximo 3 linhas; mostra "ler mais" quando excede.
-function Observacao({ text }: { text: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [expanded, setExpanded] = useState(false)
-  const [clamped, setClamped] = useState(false)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (el) setClamped(el.scrollHeight > el.clientHeight + 1)
-  }, [text])
-  return (
-    <div className="mt-s1 text-corpo font-normal text-texto-2">
-      <div
-        ref={ref}
-        className={cn('whitespace-normal break-words', !expanded && 'line-clamp-3')}
-      >
-        {text}
-      </div>
-      {(clamped || expanded) && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          className="mt-0.5 min-h-[24px] text-sm font-semibold text-marca-texto hover:underline"
-        >
-          {expanded ? 'ler menos' : 'ler mais'}
-        </button>
-      )}
-    </div>
-  )
-}
-
-// ---------- Helpers de urgência / data / avatares ----------
+// ---------- Helpers de prazo / data / avatares ----------
 const MESES = [
   'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez',
 ]
@@ -142,43 +128,54 @@ const MESES = [
 // teste: o grupo e a cor do selo dizem a mesma coisa e não podem discordar.
 
 /**
- * Some até o mouse chegar ao cartão ou o foco entrar nele (auditoria visual,
+ * Some até o mouse chegar à linha ou o foco entrar nela (auditoria visual,
  * T2). Em tela de toque, sem hover, fica à vista: lá não há outro jeito de
  * achar o botão.
  */
 const SO_NO_HOVER =
   '[@media(hover:hover)]:opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
 
-// Dia + mês abreviado para o bloco de calendário.
-function diaMes(iso?: string | null): { dia: string; mes: string } | null {
+/** "22 mai" — e o ano, quando não é o de hoje ("22 mai 2025"). */
+function dataCurta(iso: string | null | undefined, hoje: string): string | null {
   if (!iso) return null
   const dt = new Date(`${iso.slice(0, 10)}T00:00:00`)
   if (Number.isNaN(dt.getTime())) return null
-  return { dia: String(dt.getDate()).padStart(2, '0'), mes: MESES[dt.getMonth()] }
+  const base = `${String(dt.getDate()).padStart(2, '0')} ${MESES[dt.getMonth()]}`
+  return iso.slice(0, 4) === hoje.slice(0, 4) ? base : `${base} ${iso.slice(0, 4)}`
 }
 
-// A folhinha do calendário na cor do prazo (a amostra): vermelho até amanhã,
-// âmbar até 7 dias, e a superfície neutra depois disso. É O ÚNICO SINAL
-// COLORIDO DO PRAZO (auditoria visual, T1): o "há 2 dias" foi para dentro dela.
-const TOM_CALENDARIO: Record<TomDoPrazo, string> = {
-  perigo: 'border-perigo-borda bg-perigo-fundo text-perigo',
-  aviso: 'border-aviso-borda bg-aviso-fundo text-aviso',
-  neutro: 'border-borda bg-superficie-2 text-texto',
+/** A data em que a tarefa sem prazo entrou: o início, ou a criação. */
+const dataDeEntrada = (t: TarefaAdvbox) => t.start_date || t.created_at || ''
+
+/**
+ * A COR DO PRAZO É UM SINAL SÓ POR LINHA (auditoria visual, T1, mantida no
+ * redesenho): o texto relativo da coluna Prazo ("há 199 dias") é o único
+ * vermelho da tarefa — nem o tipo, nem o fundo da linha, nem a prioridade.
+ */
+const TOM_DO_TEXTO: Record<TomDoPrazo, string> = {
+  perigo: 'text-perigo',
+  aviso: 'text-aviso',
+  neutro: 'text-texto-3',
 }
-// O selo do prazo, com ícone (a amostra): a cor nunca sozinha. SÓ NO CELULAR,
-// onde a folhinha não cabe e o selo é quem diz o prazo.
-const TOM_SELO: Record<TomDoPrazo, string> = {
-  perigo: 'bg-perigo-fundo text-perigo ring-perigo-borda',
-  aviso: 'bg-aviso-fundo text-aviso ring-aviso-borda',
-  neutro: 'bg-superficie-3 text-texto-2 ring-borda',
-}
-// O tom da CONTAGEM de cada grupo: o título fica no cinza comum (T1, ver
-// TituloDoGrupo), e só o número leva a cor do prazo.
-const TOM_GRUPO: Record<GrupoDoPrazo, 'perigo' | 'aviso' | 'neutro'> = {
+// O tom da CONTAGEM de cada grupo: o título fica no cinza comum (T1), e só o
+// número leva a cor do prazo.
+const TOM_GRUPO: Record<GrupoDoPrazo, TomDoPrazo> = {
   vencidas: 'perigo',
   hoje_amanha: 'perigo',
   proximos_7: 'aviso',
   mais_adiante: 'neutro',
+}
+// Sem prazo não há o que vencer, mas há o que envelhecer: a tarefa parada há
+// mais de 30 dias é a que pede um olhar.
+const TOM_SEM_PRAZO: Record<GrupoSemPrazo, TomDoPrazo> = {
+  recentes: 'neutro',
+  no_mes: 'neutro',
+  antigas: 'aviso',
+}
+const PILULA: Record<TomDoPrazo, string> = {
+  perigo: 'bg-perigo-fundo text-perigo',
+  aviso: 'bg-aviso-fundo text-aviso',
+  neutro: 'bg-superficie-3 text-texto-2',
 }
 
 /** Iniciais para o avatar do responsável ("Luiz Guilherme…" → "LG"). */
@@ -190,6 +187,16 @@ function iniciais(nome: string): string {
     .join('')
     .toUpperCase()
 }
+
+const prioritaria = (t: TarefaAdvbox) => t.urgent || t.important
+
+/**
+ * A GRADE DA TABELA (redesenho de 07/12/2026, no padrão da Análise de crédito):
+ * seta · prazo · tarefa e processo · observação · responsáveis · ações. As
+ * linhas usam `subgrid`, então as colunas se alinham entre as linhas e entre os
+ * grupos. Abaixo de 900px, cada linha empilha.
+ */
+const GRADE = 'min-[900px]:grid-cols-[28px_92px_minmax(0,1fr)_minmax(0,1.15fr)_auto_auto]'
 
 export default function TarefasAdvbox() {
   const toast = useToast()
@@ -213,13 +220,13 @@ export default function TarefasAdvbox() {
   // esta tela tinha uma cópia própria dele — a mesma conferência ao voltar à aba
   // e a cada minuto —, e duas cópias divergem na primeira correção.
   const hoje = useHojeQueAnda()
-  // Tarefas com prazo vencido NÃO são mais escondidas: em Fatais elas ficam
-  // no grupo "Vencidas", abaixo das pendentes (mesmo padrão de Publicações,
-  // com Novas e Tratadas). Sumir com prazo estourado escondia o problema.
+  // Tarefas com prazo vencido NÃO são escondidas: em Fatais elas ficam no grupo
+  // "Vencidas". Sumir com prazo estourado escondia o problema.
   const tarefas = useMemo(() => data?.tarefas ?? [], [data])
 
-  // Cedente/cessionário dos Créditos (exibidos sob o nº do processo). Tarefas de
-  // apensos vinculados a um crédito herdam o cedente/cessionário do crédito pai.
+  // Cedente/cessionário dos Créditos (exibidos ao lado do nº do processo).
+  // Tarefas de apensos vinculados a um crédito herdam o cedente/cessionário do
+  // crédito pai.
   const processos = processosCrud.useList()
   const apensos = apensosCrud.useList()
   // Devolve o CRÉDITO INTEIRO, e não só cedente/cessionário: a geração de petição
@@ -289,6 +296,12 @@ export default function TarefasAdvbox() {
     VISOES_DO_PRAZO,
     'fatais',
   )
+  // O RESPONSÁVEL ESCOLHIDO NA BARRA (redesenho): com 46 tarefas de sete
+  // pessoas, "o que é da Natália?" só se respondia pela busca, digitando o nome.
+  const [responsavel, setResponsavel] = useState<string | null>(null)
+  const [soPrioritarias, setSoPrioritarias] = useState(false)
+  // As linhas abertas. No pai, e não em cada linha, para o "Abrir todas".
+  const [abertas, setAbertas] = useState<ReadonlySet<number>>(() => new Set())
   const [novo, setNovo] = useState(false)
 
   // Busca textual (sem o filtro de prazo) — base para lista e contagens.
@@ -300,8 +313,8 @@ export default function TarefasAdvbox() {
   // telas.
   //
   // BUSCA MAIS LARGA (item "Novo" da amostra): também as PARTES do crédito da
-  // tarefa — o cedente e o cessionário que o cartão mostra sob o número. Com 4
-  // dígitos ou mais, o número casa com qualquer campo (lib/buscaDaTela.ts).
+  // tarefa — o cedente e o cessionário que a linha mostra ao lado do número. Com
+  // 4 dígitos ou mais, o número casa com qualquer campo (lib/buscaDaTela.ts).
   const baseBusca = useMemo(() => {
     if (!busca.trim()) return tarefas
     return tarefas.filter((t) => {
@@ -313,235 +326,219 @@ export default function TarefasAdvbox() {
     })
   }, [tarefas, busca, resolveCredito])
 
-  // AS FATAIS EM QUATRO GRUPOS PELO PRAZO (item "Novo" da amostra): Vencidas,
-  // Hoje e amanhã, Próximos 7 dias e Mais adiante — no lugar de "Pendentes" e
-  // "Vencidas", com as vencidas embaixo. O que pede ação vem primeiro. Sem prazo
-  // segue lista única: sem termo final não há o que vencer.
-  const { grupos, fatais, semPrazo } = useMemo(() => {
-    const dataRef = (t: TarefaAdvbox) => t.start_date || t.created_at || ''
-    const comPrazo = baseBusca.filter((t) => !!t.date_deadline)
-    return {
-      grupos: agruparPorPrazo(comPrazo, hoje, (t) => t.date_deadline),
-      fatais: comPrazo.length,
-      // Sem prazo: data mais nova primeiro.
-      semPrazo: baseBusca
-        .filter((t) => !t.date_deadline)
-        .sort((a, b) => dataRef(b).localeCompare(dataRef(a))),
-    }
-  }, [baseBusca, hoje])
-
-  const contagemPrazo = { fatais, sem_prazo: semPrazo.length }
-
-  const vazio = filtroPrazo === 'fatais' ? fatais === 0 : semPrazo.length === 0
-
-  // Cartão de uma tarefa. Função (e não JSX inline) porque os grupos
-  // renderizam o mesmo cartão — o desenho é o da amostra: a folhinha do
-  // calendário, o tipo com os selos, o número e as partes, a observação, os
-  // responsáveis e "Gerar petição" no canto.
-  const card = (t: TarefaAdvbox) => {
-    const cred = resolveCredito(t.processo ?? '')
-    const dias = t.date_deadline ? diasAtePrazo(hoje, t.date_deadline) : null
-    const prazo = dias !== null ? seloDoPrazo(dias) : null
-    const curto = dias !== null ? prazoCurto(dias) : ''
-    const tom: TomDoPrazo = prazo?.tom ?? 'neutro'
-    const bloco = diaMes(t.date_deadline || t.start_date)
-    const resp = t.responsaveis ?? []
-    return (
-      // `group`: a pasta e o copiar depois do número só aparecem no hover ou no
-      // foco do cartão (T2).
-      <Card
-        key={t.id}
-        className="group grid grid-cols-1 items-start gap-s2 px-s4 py-s3 sm:grid-cols-[60px_minmax(0,1fr)_auto] sm:gap-s4"
-      >
-        {/* Folhinha de calendário: o prazo é O dado desta tela, então ele é o
-            maior elemento do cartão — e o ÚNICO VERMELHO dela (auditoria visual,
-            T1): o "há 2 dias" mora aqui dentro, no lugar do selo vermelho ao
-            lado do título. No celular ela sai, e o selo volta. */}
-        <div
-          className={cn(
-            'hidden w-[60px] flex-col items-center rounded-campo border px-s1 py-s1.5 text-center sm:flex',
-            TOM_CALENDARIO[tom],
-          )}
-          aria-hidden="true"
-        >
-          {bloco ? (
-            <>
-              <div className="font-display text-xl font-semibold leading-none tabular-nums">
-                {bloco.dia}
-              </div>
-              <div className="mt-s1 text-xs font-semibold uppercase leading-none tracking-wider">
-                {bloco.mes}
-              </div>
-              {curto && (
-                <div className="mt-s1 whitespace-nowrap text-xs font-semibold leading-none">{curto}</div>
-              )}
-            </>
-          ) : (
-            <div className="py-s1.5 text-sm">—</div>
-          )}
-        </div>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-s3 gap-y-s1">
-            <span className="font-display text-base font-semibold tracking-tight text-texto">
-              {t.tipo ? sentenceCase(t.tipo) : '—'}
-            </span>
-            {/* O prazo por extenso para o leitor de tela: a folhinha é só
-                desenho (`aria-hidden`). */}
-            {prazo?.rel && <span className="sr-only">Prazo: {prazo.rel}.</span>}
-            {prazo?.rel && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'inline-flex h-[20px] items-center gap-s1 whitespace-nowrap rounded-selo px-s2 text-xs font-medium ring-1 ring-inset sm:hidden',
-                  TOM_SELO[tom],
-                )}
-              >
-                {tom === 'perigo' ? (
-                  <X className="h-[12px] w-[12px]" aria-hidden="true" />
-                ) : (
-                  <Clock className="h-[12px] w-[12px]" aria-hidden="true" />
-                )}
-                {prazo.rel}
-              </span>
-            )}
-            {/* A PRIORIDADE COMO ÍCONE E TEXTO, SEM SELO (T1): "Urgente" em
-                vermelho somava um terceiro sinal vermelho por tarefa. Só o
-                Urgente leva cor, e é a do aviso. */}
-            {t.urgent && (
-              <span className="inline-flex items-center gap-s1 text-sm font-semibold text-aviso">
-                <Flame className="h-[16px] w-[16px]" aria-hidden="true" /> Urgente
-              </span>
-            )}
-            {t.important && (
-              <span className="inline-flex items-center gap-s1 text-sm font-semibold text-texto-2">
-                <Star className="h-[16px] w-[16px]" aria-hidden="true" /> Importante
-              </span>
-            )}
-          </div>
-          {/* Sem truncate: medido a 375px, esta linha mostrava 9% do conteúdo
-              — e as PARTES do processo, que é o que identifica a tarefa de
-              relance, ficavam invisíveis. Quebrar em duas linhas custa altura;
-              esconder o nome da parte custa o entendimento. */}
-          <div className="mt-s1 break-words text-corpo text-texto-2">
-            {/* Mesmo componente da tela de Créditos: o clique no número tem de
-                levar à mesma pasta nas duas telas. `cred` é o crédito que a tarefa
-                casou — nulo quando o processo não está cadastrado, e aí o número
-                aparece como texto comum. A PASTA E O COPIAR SÓ NO HOVER OU NO
-                FOCO do cartão (T2): em toda tarefa, os dois ícones depois do
-                número poluíam a linha. No toque (sem hover), ficam à vista. */}
-            <NumeroProcessoDrive
-              processo={cred}
-              numero={t.processo}
-              className="font-semibold tabular-nums text-texto"
-              classeDoIcone={SO_NO_HOVER}
-            />
-            {/* COPIAR O NÚMERO (qualidade de vida): clicar nele abre a pasta, e o
-                duplo clique pega só um pedaço do CNJ — copiar para o PJe era
-                selecionar à mão. */}
-            {t.processo && (
-              <BotaoCopiar
-                valor={formatCNJ(t.processo)}
-                rotulo="Copiar o número do processo"
-                aviso="Número copiado."
-                tamanho="linha"
-                className={cn('-my-s1.5 align-middle', SO_NO_HOVER)}
-              />
-            )}
-            {/* NO CELULAR, AS PARTES NUMA LINHA PRÓPRIA: coladas ao número, a
-                quebra caía no meio do nome ("· Antônia / Rodrigues Lima"). */}
-            {cred && (cred.cedente || cred.cessionario) && (
-              <>
-                <span className="hidden sm:inline">{' · '}</span>
-                <span className="block sm:inline">
-                  <Partes a={cred.cedente} b={cred.cessionario} />
-                </span>
-              </>
-            )}
-          </div>
-          {t.notes && <Observacao text={t.notes} />}
-          {/* Responsáveis: um chip com as iniciais por pessoa — cada nome é uma
-              unidade que não quebra; com vários, a quebra cai ENTRE chips. */}
-          {resp.length > 0 && (
-            <div className="mt-s2 flex flex-wrap gap-s1.5">
-              {resp.map((r, i) => (
-                <span
-                  key={i}
-                  className="inline-flex items-center gap-s1.5 rounded-full bg-superficie-3 py-s0.5 pl-s0.5 pr-s2 text-xs font-medium text-texto-2"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="font-display grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-marca-suave text-xs font-semibold leading-none text-marca-texto"
-                  >
-                    {iniciais(r)}
-                  </span>
-                  {formatNome(r)}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-        {/* "GERAR PETIÇÃO" FANTASMA (T2): secundário em todo cartão, a lista
-            inteira repetia o mesmo botão em destaque. */}
-        {/* No celular, o fantasma alinhado ao texto do cartão (sem o recuo do
-            próprio botão). */}
-        <div className="-ml-s3 flex sm:ml-0 sm:justify-end">
-          <Button
-            size="sm"
-            variant="ghost"
-            title="Gerar petição"
-            icon={<FileText className="h-[16px] w-[16px]" />}
-            onClick={() => setPeticaoDe(t)}
-          >
-            Gerar petição
-          </Button>
-        </div>
-      </Card>
+  // AS CONTAGENS E A LISTA. A ordem dos cortes: busca → responsável → visão →
+  // prioridade. As contagens da barra e do cabeçalho vêm depois do responsável
+  // (escolher a Natália mostra os prazos DELA) e antes da prioridade, que é um
+  // filtro da lista.
+  const vista = useMemo(() => {
+    const daPessoa = responsavel
+      ? baseBusca.filter((t) => (t.responsaveis ?? []).includes(responsavel))
+      : baseBusca
+    const comPrazo = daPessoa.filter((t) => !!t.date_deadline)
+    const semPrazo = daPessoa.filter((t) => !t.date_deadline)
+    const naVisao = filtroPrazo === 'fatais' ? comPrazo : semPrazo
+    const lista = soPrioritarias ? naVisao.filter(prioritaria) : naVisao
+    const gruposDaLista =
+      filtroPrazo === 'fatais'
+        ? (() => {
+            const g = agruparPorPrazo(lista, hoje, (t) => t.date_deadline)
+            return GRUPOS_DO_PRAZO.map((x) => ({ ...x, tom: TOM_GRUPO[x.chave], itens: g[x.chave] }))
+          })()
+        : (() => {
+            const g = agruparSemPrazo(lista, hoje, dataDeEntrada)
+            return GRUPOS_SEM_PRAZO.map((x) => ({ ...x, tom: TOM_SEM_PRAZO[x.chave], itens: g[x.chave] }))
+          })()
+    // As pessoas contam na VISÃO ABERTA e sem o próprio filtro de pessoa: é a
+    // lista de onde se escolhe.
+    const pessoas = contarPorResponsavel(
+      baseBusca.filter((t) => (filtroPrazo === 'fatais' ? !!t.date_deadline : !t.date_deadline)),
     )
-  }
+    if (responsavel && !pessoas.some((p) => p.nome === responsavel)) pessoas.push({ nome: responsavel, qtd: 0 })
+    return {
+      comPrazo,
+      semPrazo,
+      naVisao,
+      lista,
+      gruposDaLista: gruposDaLista.filter((g) => g.itens.length > 0),
+      porPrazo: agruparPorPrazo(comPrazo, hoje, (t) => t.date_deadline),
+      porIdade: agruparSemPrazo(semPrazo, hoje, dataDeEntrada),
+      pessoas,
+    }
+  }, [baseBusca, responsavel, filtroPrazo, soPrioritarias, hoje])
+
+  // Quem não é admin recebe só as próprias tarefas: o seletor de pessoas não
+  // teria o que escolher.
+  const mostrarPessoas = !data?.restrito && (vista.pessoas.length > 1 || !!responsavel)
+
+  const todasAbertas = vista.lista.length > 0 && vista.lista.every((t) => abertas.has(t.id))
+  const alternar = (id: number) =>
+    setAbertas((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+
+  // OS NÚMEROS DA VISÃO NUMA LINHA (como os da etapa, na Análise): o que pede
+  // ação, em números, antes da lista.
+  const resumo: ReactNode = (() => {
+    const prios = vista.naVisao.filter(prioritaria).length
+    const itens: ReactNode[] = []
+    if (filtroPrazo === 'fatais') {
+      const venc = vista.porPrazo.vencidas
+      const ja = vista.porPrazo.hoje_amanha.length
+      itens.push(
+        <span key="v" className={cn('tabular-nums', venc.length > 0 && 'text-perigo')}>
+          <strong className={cn('font-semibold', venc.length > 0 ? 'text-perigo' : 'text-texto')}>{venc.length}</strong>{' '}
+          {venc.length === 1 ? 'vencida' : 'vencidas'}
+        </span>,
+        <span key="h" className="tabular-nums">
+          <strong className="font-semibold text-texto">{ja}</strong> para hoje ou amanhã
+        </span>,
+      )
+      // A vencida mais antiga é a ÚLTIMA do grupo (a ordem é da mais recente à
+      // mais velha).
+      const maisVelha = venc[venc.length - 1]
+      if (maisVelha?.date_deadline)
+        itens.push(
+          <span key="a" className="tabular-nums">
+            a mais antiga venceu há{' '}
+            <strong className="font-semibold text-texto">{-diasAtePrazo(hoje, maisVelha.date_deadline)} dias</strong>
+          </span>,
+        )
+    } else {
+      const antigas = vista.porIdade.antigas.length
+      itens.push(
+        <span key="t" className="tabular-nums">
+          <strong className="font-semibold text-texto">{vista.porIdade.recentes.length}</strong> nos últimos 7 dias
+        </span>,
+        <span key="o" className={cn('tabular-nums', antigas > 0 && 'text-aviso')}>
+          <strong className={cn('font-semibold', antigas > 0 ? 'text-aviso' : 'text-texto')}>{antigas}</strong> há mais
+          de 30 dias
+        </span>,
+      )
+    }
+    if (prios > 0)
+      itens.push(
+        <span key="p" className="tabular-nums">
+          <strong className="font-semibold text-texto">{prios}</strong> {prios === 1 ? 'prioritária' : 'prioritárias'}
+        </span>,
+      )
+    return itens
+  })()
+
+  const carregado = !isLoading && !isError && !!data && !data.sem_correspondencia
 
   return (
     <div>
       <PageHeader
         title="Tarefas"
-        description="Prazos dos processos, sincronizados com o ADVBOX."
+        description="Os prazos dos processos, do mais urgente ao mais adiante, sincronizados com o ADVBOX."
         actions={
-          // No celular, o primário ocupa a largura (auditoria visual, K2).
-          <Button
-            icon={<Plus className="h-[16px] w-[16px]" />}
-            onClick={() => setNovo(true)}
-            className="w-full sm:w-auto"
-          >
-            Nova tarefa
-          </Button>
+          // A sincronização no alto, ao lado do primário, como na Análise: a
+          // lista recarrega em silêncio ao focar a janela, e o indicador avisa.
+          <div className="flex w-full flex-col-reverse items-stretch gap-s2 sm:w-auto sm:flex-row sm:items-center sm:gap-s3">
+            <SyncStatus syncing={isFetching} updatedAt={dataUpdatedAt} label="atualizando do ADVBOX…" />
+            {/* No celular, o primário ocupa a largura (auditoria visual, K2). */}
+            <Button
+              icon={<Plus className="h-[16px] w-[16px]" />}
+              onClick={() => setNovo(true)}
+              className="w-full sm:w-auto"
+            >
+              Nova tarefa
+            </Button>
+          </div>
         }
       />
 
-      {/* A BARRA DA AMOSTRA, sem cartão: o filtro de prazo, a busca e, no canto,
-          a sincronização — a lista recarrega em silêncio ao focar a janela, e o
-          indicador avisa. */}
+      {/* A BARRA: a visão (com prazo ou sem), a busca e o responsável. A
+          escolha de visão segue no segmentado, sem quadro de cartões em cima
+          (pedido do dono, 07/12/2026: a tela não precisa de um "fluxo"). */}
       <div className="mb-s5 flex flex-col gap-s2 lg:flex-row lg:items-center">
         <Segmented
           ariaLabel="Filtrar tarefas por prazo"
           items={[
-            { key: 'fatais', label: 'Fatais', count: contagemPrazo.fatais },
-            { key: 'sem_prazo', label: 'Sem prazo', count: contagemPrazo.sem_prazo },
+            { key: 'fatais', label: 'Com prazo', count: vista.comPrazo.length },
+            { key: 'sem_prazo', label: 'Sem prazo', count: vista.semPrazo.length },
           ]}
           value={filtroPrazo}
-          onChange={(k) => setFiltroPrazo(k as typeof filtroPrazo)}
+          onChange={(k) => setFiltroPrazo(k as Visao)}
         />
         <CampoDeBusca
           valor={busca}
           onChange={setBusca}
-          placeholder="Buscar por tipo, processo ou responsável"
+          placeholder="Buscar por tipo, processo, parte, observação ou responsável"
           title="Busca em: tipo, número do processo (com ou sem pontuação), observação, responsáveis e as partes do crédito"
-          className="lg:max-w-[520px]"
         />
-        <SyncStatus
-          syncing={isFetching}
-          updatedAt={dataUpdatedAt}
-          label="atualizando do ADVBOX…"
-        />
+        {/* O RESPONSÁVEL (redesenho): com tarefas de sete pessoas, "o que é da
+            Natália?" só se respondia digitando o nome na busca. Select, e não
+            chips: são mais de 5 opções (regra dos filtros, C7). Quem não é admin
+            recebe só as próprias tarefas, e o seletor não aparece. */}
+        {mostrarPessoas && (
+          <label
+            className={cn(
+              'flex h-controle min-w-[220px] items-center gap-s2 rounded-campo border bg-superficie px-s3 focus-within:border-anel focus-within:ring-[3px] focus-within:ring-anel/20',
+              responsavel ? 'border-marca-viva/60 text-marca-texto' : 'border-borda-controle text-texto-3',
+            )}
+          >
+            <span className="sr-only">Responsável</span>
+            <Users className="h-[16px] w-[16px] flex-none" aria-hidden />
+            <select
+              value={responsavel ?? ''}
+              onChange={(e) => setResponsavel(e.target.value || null)}
+              className="w-full min-w-0 cursor-pointer bg-transparent text-corpo text-texto outline-none"
+            >
+              <option value="">Todos os responsáveis</option>
+              {vista.pessoas.map((p) => (
+                <option key={p.nome} value={p.nome}>
+                  {formatNome(p.nome)} ({p.qtd})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
+
+      {carregado && (
+        // UMA LINHA SÓ ENTRE A BARRA E A TABELA: os filtros rápidos, os números
+        // que pedem ação ("2 vencidas · a mais antiga venceu há 251 dias") e o
+        // "Abrir todas". Sem cabeçalho de visão: o segmentado já diz qual é.
+        <div className="mb-s3 flex flex-wrap items-center gap-s2">
+          <div role="group" aria-label="Filtros rápidos" className="flex flex-wrap gap-s2">
+            <Chip ativo={!soPrioritarias} contagem={vista.naVisao.length} onClick={() => setSoPrioritarias(false)}>
+              Todas
+            </Chip>
+            <Chip
+              ativo={soPrioritarias}
+              icone={<Star aria-hidden />}
+              contagem={vista.naVisao.filter(prioritaria).length}
+              onClick={() => setSoPrioritarias((v) => !v)}
+              title="Marcadas como urgentes ou importantes no ADVBOX"
+            >
+              Prioritárias
+            </Chip>
+          </div>
+          {vista.naVisao.length > 0 && (
+            <p className="flex flex-wrap items-center gap-x-s4 gap-y-s1 text-sm text-texto-2 lg:ml-s3">{resumo}</p>
+          )}
+          {vista.lista.length > 0 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto"
+              icon={
+                <ChevronDown
+                  className={cn('h-[14px] w-[14px] transition-transform', todasAbertas && 'rotate-180')}
+                  aria-hidden
+                />
+              }
+              onClick={() => setAbertas(todasAbertas ? new Set() : new Set(vista.lista.map((t) => t.id)))}
+            >
+              {todasAbertas ? 'Recolher todas' : 'Abrir todas'}
+            </Button>
+          )}
+        </div>
+      )}
 
       {isLoading ? (
         <Card>
@@ -570,31 +567,96 @@ export default function TarefasAdvbox() {
             </>
           }
         />
-      ) : vazio && busca.trim() ? (
-        // COM BUSCA, A LINHA SIMPLES (§0.10): o filtro é que esvaziou a lista.
-        <SemResultado texto="Nenhuma tarefa com essa busca" rotuloLimpar="Limpar a busca" onLimpar={() => setBusca('')} />
-      ) : vazio ? (
-        // O VAZIO DIZ POR QUE ESTÁ VAZIO (a amostra): a visão sem prazo, ou de
-        // fato nada com prazo no ADVBOX. Sozinho, sem cartão em volta.
-        <EmptyState
-          title="Nenhuma tarefa"
-          description={
-            filtroPrazo === 'sem_prazo'
-              ? 'Nenhuma tarefa sem prazo no ADVBOX.'
-              : 'Nada com prazo no ADVBOX por enquanto.'
-          }
-        />
-      ) : filtroPrazo === 'sem_prazo' ? (
-        <div className="space-y-s2">{semPrazo.map(card)}</div>
+      ) : vista.lista.length === 0 ? (
+        // COM FILTRO, A LINHA SIMPLES (§0.10), com o jeito de desfazer ao lado:
+        // foi o filtro que esvaziou a lista. A moldura tracejada fica para o
+        // vazio de verdade.
+        soPrioritarias && vista.naVisao.length > 0 ? (
+          <Card>
+            <SemResultado
+              texto="Nenhuma tarefa prioritária nesta visão"
+              rotuloLimpar="Mostrar todas"
+              onLimpar={() => setSoPrioritarias(false)}
+            />
+          </Card>
+        ) : responsavel ? (
+          <Card>
+            <SemResultado
+              texto={`Nenhuma tarefa de ${formatNome(responsavel)} ${filtroPrazo === 'fatais' ? 'com prazo' : 'sem prazo'}${busca.trim() ? ' com essa busca' : ''}`}
+              rotuloLimpar="Todos os responsáveis"
+              onLimpar={() => setResponsavel(null)}
+            />
+          </Card>
+        ) : busca.trim() ? (
+          <Card>
+            <SemResultado texto="Nenhuma tarefa com essa busca" rotuloLimpar="Limpar a busca" onLimpar={() => setBusca('')} />
+          </Card>
+        ) : (
+          // O VAZIO DIZ POR QUE ESTÁ VAZIO (a amostra): a visão sem prazo, ou de
+          // fato nada com prazo no ADVBOX.
+          <EmptyState
+            title="Nenhuma tarefa"
+            description={
+              filtroPrazo === 'sem_prazo'
+                ? 'Nenhuma tarefa sem prazo no ADVBOX.'
+                : 'Nada com prazo no ADVBOX por enquanto.'
+            }
+          />
+        )
       ) : (
-        <div className="space-y-s5">
-          {/* Só os grupos com tarefa (a amostra): um grupo vazio no meio da lista
-              só afasta o próximo prazo de quem está olhando. */}
-          {GRUPOS_DO_PRAZO.filter((g) => grupos[g.chave].length > 0).map((g) => (
-            <section key={g.chave}>
-              <TituloDoGrupo titulo={g.titulo} qtd={grupos[g.chave].length} tom={TOM_GRUPO[g.chave]} />
-              <div className="space-y-s2">{grupos[g.chave].map(card)}</div>
-            </section>
+        // A TABELA (redesenho de 07/12/2026, no padrão da Análise de crédito):
+        // cada tarefa é uma linha, os grupos são faixas dentro da mesma tabela e
+        // as colunas se alinham por `subgrid`. Antes, cada tarefa era um cartão
+        // de ~120px: cabiam quatro na tela. SEM `overflow-hidden`: os cantos
+        // arredondados ficam na primeira e na última linha.
+        <div
+          className={cn(
+            'rounded-cartao border border-borda bg-superficie min-[900px]:grid [&>*:first-child]:rounded-t-cartao [&>*:last-child]:rounded-b-cartao',
+            GRADE,
+          )}
+        >
+          <div
+            aria-hidden
+            className="hidden border-b border-borda bg-superficie-2 px-s3 py-[9px] text-xs font-medium text-texto-2 min-[900px]:col-span-full min-[900px]:grid min-[900px]:grid-cols-subgrid min-[900px]:gap-x-s4"
+          >
+            <span />
+            <span>{filtroPrazo === 'fatais' ? 'Prazo' : 'Desde'}</span>
+            <span>Tarefa · processo</span>
+            <span>Observação</span>
+            <span>Resp.</span>
+            <span className="invisible">Ações</span>
+          </div>
+          {vista.gruposDaLista.map((g) => (
+            <Fragment key={g.chave}>
+              {/* O GRUPO COMO FAIXA DA TABELA. O título no cinza comum e só a
+                  contagem no tom do prazo (T1). */}
+              <h3
+                id={`grupo-${g.chave}`}
+                className="font-display col-span-full flex scroll-mt-[80px] items-center gap-s2 border-b border-borda bg-superficie-2/60 px-s3 py-s1.5 text-xs font-semibold uppercase tracking-wide text-texto-2"
+              >
+                {g.titulo}
+                <span
+                  className={cn(
+                    'rounded-selo px-s2 py-[1px] text-xs font-bold normal-case tabular-nums tracking-normal',
+                    PILULA[g.tom],
+                  )}
+                >
+                  {g.itens.length}
+                </span>
+              </h3>
+              {g.itens.map((t) => (
+                <LinhaDaTarefa
+                  key={t.id}
+                  tarefa={t}
+                  credito={resolveCredito(t.processo ?? '')}
+                  hoje={hoje}
+                  visao={filtroPrazo}
+                  aberta={abertas.has(t.id)}
+                  onAlternar={() => alternar(t.id)}
+                  onPeticao={() => setPeticaoDe(t)}
+                />
+              ))}
+            </Fragment>
           ))}
         </div>
       )}
@@ -628,6 +690,265 @@ export default function TarefasAdvbox() {
         // crédito — cada tarefa se escreve com um recorte diferente do processo.
         tarefaId={peticaoDe ? String(peticaoDe.id) : null}
       />
+    </div>
+  )
+}
+
+function Avatar({ nome, className }: { nome: string; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'font-display grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-marca-suave text-[10px] font-semibold leading-none text-marca-texto',
+        className,
+      )}
+    >
+      {iniciais(nome)}
+    </span>
+  )
+}
+
+// ------------------------------------------------------------------- linha
+
+function LinhaDaTarefa({
+  tarefa: t,
+  credito: cred,
+  hoje,
+  visao,
+  aberta,
+  onAlternar,
+  onPeticao,
+}: {
+  tarefa: TarefaAdvbox
+  credito: Processo | null
+  hoje: string
+  visao: Visao
+  aberta: boolean
+  onAlternar: () => void
+  onPeticao: () => void
+}) {
+  const dias = t.date_deadline ? diasAtePrazo(hoje, t.date_deadline) : null
+  const prazo = dias !== null ? seloDoPrazo(dias) : null
+  const tom: TomDoPrazo = prazo?.tom ?? 'neutro'
+  // Na visão sem prazo, a coluna é "Desde": a data de entrada e a idade.
+  const dataDaColuna = visao === 'fatais' ? t.date_deadline : dataDeEntrada(t)
+  const data = dataCurta(dataDaColuna, hoje)
+  const diasDaColuna = dataDaColuna ? diasAtePrazo(hoje, dataDaColuna) : null
+  const rel = diasDaColuna !== null ? prazoCurto(diasDaColuna) : ''
+  const tituloDoTipo = t.tipo ? sentenceCase(t.tipo) : 'Tarefa sem tipo'
+  const resp = t.responsaveis ?? []
+  const idDetalhe = `tarefa-${t.id}-detalhe`
+
+  return (
+    // `group`: a pasta e o copiar depois do número só aparecem no hover ou no
+    // foco da linha (T2).
+    <article
+      aria-label={tituloDoTipo}
+      className={cn(
+        'group relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-s2 gap-y-s1.5 border-b border-borda px-s3 py-s3 transition-colors last:border-b-0 hover:bg-superficie-2',
+        'min-[900px]:col-span-full min-[900px]:grid-cols-subgrid min-[900px]:items-center min-[900px]:gap-x-s4 min-[900px]:py-s2',
+        aberta && 'bg-superficie-2/50',
+      )}
+    >
+      <button
+        type="button"
+        onClick={onAlternar}
+        aria-expanded={aberta}
+        aria-controls={idDetalhe}
+        aria-label={`${aberta ? 'Fechar' : 'Abrir'} a tarefa ${tituloDoTipo}`}
+        className="grid h-controle-sm w-controle-sm place-items-center self-start rounded-controle text-texto-3 hover:bg-superficie-3 hover:text-texto min-[900px]:self-center"
+      >
+        <ChevronRight className={cn('h-[16px] w-[16px] transition-transform', aberta && 'rotate-90')} aria-hidden />
+      </button>
+
+      {/* PRAZO (ou "Desde"): a data e, embaixo, quanto falta ou quanto passou —
+          o único texto colorido da linha (T1). No celular, vira selo ao lado
+          do tipo. */}
+      <div className="hidden tabular-nums min-[900px]:block">
+        {data ? (
+          <>
+            <span className="block text-corpo font-medium text-texto">{data}</span>
+            {rel && (
+              <span
+                className={cn(
+                  'block text-xs',
+                  visao === 'fatais' ? cn('font-semibold', TOM_DO_TEXTO[tom]) : 'text-texto-3',
+                )}
+              >
+                {rel}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="text-texto-3">—</span>
+        )}
+      </div>
+
+      <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-s2 gap-y-s1">
+          <button
+            type="button"
+            onClick={onAlternar}
+            title={tituloDoTipo}
+            className="min-w-0 truncate text-left text-corpo font-semibold text-texto hover:text-marca-texto"
+          >
+            {tituloDoTipo}
+          </button>
+          {/* O prazo por extenso para o leitor de tela. */}
+          {prazo?.rel && <span className="sr-only">Prazo: {prazo.rel}.</span>}
+          {visao === 'fatais' && (prazo?.rel || data) && (
+            <span aria-hidden="true" className="min-[900px]:hidden">
+              <Selo
+                tom={tom}
+                icone={tom === 'perigo' ? <X className={icSelo} /> : <Clock className={icSelo} />}
+              >
+                {prazo?.rel || data}
+              </Selo>
+            </span>
+          )}
+          {/* A PRIORIDADE COMO ÍCONE, SEM SELO (T1): só o Urgente leva cor, e é
+              a do aviso. O nome por extenso no `title` e no leitor de tela. */}
+          {t.urgent && (
+            <span className="inline-flex items-center gap-s1 text-xs font-semibold text-aviso" title="Urgente">
+              <Flame className="h-[14px] w-[14px]" aria-hidden="true" />
+              Urgente
+            </span>
+          )}
+          {t.important && (
+            <span className="inline-flex items-center gap-s1 text-xs font-semibold text-texto-2" title="Importante">
+              <Star className="h-[14px] w-[14px]" aria-hidden="true" />
+              Importante
+            </span>
+          )}
+        </div>
+        {/* O NÚMERO E AS PARTES NUMA LINHA MIÚDA, como "processo · objeto" na
+            Análise. O número é o mesmo componente da tela de Créditos: o clique
+            leva à mesma pasta. A pasta e o copiar só no hover ou no foco (T2). */}
+        <div className="mt-s0.5 min-w-0 text-xs text-texto-3 min-[900px]:truncate">
+          {t.processo ? (
+            <>
+              <NumeroProcessoDrive
+                processo={cred}
+                numero={t.processo}
+                className="font-medium tabular-nums text-texto-2"
+                classeDoIcone={SO_NO_HOVER}
+              />
+              {/* COPIAR O NÚMERO (qualidade de vida): clicar nele abre a pasta, e
+                  o duplo clique pega só um pedaço do CNJ. */}
+              <BotaoCopiar
+                valor={formatCNJ(t.processo)}
+                rotulo="Copiar o número do processo"
+                aviso="Número copiado."
+                tamanho="linha"
+                className={cn('-my-s1.5 align-middle', SO_NO_HOVER)}
+              />
+            </>
+          ) : (
+            'Sem processo'
+          )}
+          {cred && (cred.cedente || cred.cessionario) && (
+            <>
+              <span className="hidden min-[480px]:inline">{' · '}</span>
+              <span className="block min-[480px]:inline">
+                <Partes a={cred.cedente} b={cred.cessionario} />
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* A OBSERVAÇÃO EM DUAS LINHAS; aberta, ela vai inteira para o detalhe. */}
+      <div className="col-start-2 min-w-0 min-[900px]:col-start-auto">
+        {!aberta &&
+          (t.notes ? (
+            <p className="line-clamp-2 break-words text-sm text-texto-2" title={t.notes.length > 140 ? t.notes : undefined}>
+              {t.notes}
+            </p>
+          ) : (
+            <span className="hidden text-sm text-texto-3 min-[900px]:inline">—</span>
+          ))}
+      </div>
+
+      {/* NO CELULAR, os responsáveis e o botão numa linha embaixo; no computador,
+          cada um na sua coluna (subgrid). */}
+      <div className="col-start-2 flex items-center justify-between gap-s2 min-[900px]:contents">
+        <div
+          className="flex items-center -space-x-[3px]"
+          title={resp.length ? resp.map(formatNome).join(', ') : 'Sem responsável'}
+        >
+          {resp.slice(0, 3).map((r, i) => (
+            <Avatar key={i} nome={r} className="ring-2 ring-superficie" />
+          ))}
+          {resp.length > 3 && (
+            <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-superficie-3 px-[4px] text-[10px] font-semibold text-texto-2 ring-2 ring-superficie">
+              +{resp.length - 3}
+            </span>
+          )}
+          <span className="sr-only">
+            Responsáveis: {resp.length ? resp.map(formatNome).join(', ') : 'nenhum'}.
+          </span>
+        </div>
+        {/* "GERAR PETIÇÃO" FANTASMA (T2): secundário em toda linha. Entre 900 e
+            1280px, só o ícone (o nome no `title` e no leitor de tela). */}
+        <Button
+          size="sm"
+          variant="ghost"
+          title="Gerar petição"
+          icon={<FileText className="h-[16px] w-[16px]" />}
+          onClick={onPeticao}
+          className="min-[900px]:justify-self-end"
+        >
+          <span className="min-[900px]:max-[1279px]:sr-only">Gerar petição</span>
+        </Button>
+      </div>
+
+      {aberta && (
+        // O DETALHE, embaixo da coluna da tarefa: a observação inteira, as datas
+        // e os responsáveis pelo nome.
+        <div
+          id={idDetalhe}
+          className="col-start-2 min-w-0 pb-s1 min-[900px]:col-start-3 min-[900px]:col-end-[-1]"
+        >
+          {t.notes && (
+            <p className="whitespace-pre-line break-words text-corpo text-texto">{t.notes}</p>
+          )}
+          <dl className={cn('flex flex-wrap gap-x-s5 gap-y-s1 text-xs text-texto-3', t.notes && 'mt-s2')}>
+            {t.date_deadline && (
+              <Dado rotulo="Prazo">
+                {formatDate(t.date_deadline)}
+                {prazo?.rel && <span className={TOM_DO_TEXTO[tom]}> ({prazo.rel})</span>}
+              </Dado>
+            )}
+            {t.start_date && <Dado rotulo="Início">{formatDate(t.start_date)}</Dado>}
+            {t.created_at && <Dado rotulo="Criada">{formatDate(t.created_at)}</Dado>}
+            {!cred && t.processo && <Dado rotulo="Crédito">processo não cadastrado em Créditos</Dado>}
+          </dl>
+          {/* Responsáveis: um chip por pessoa — cada nome é uma unidade que não
+              quebra; com vários, a quebra cai ENTRE chips. */}
+          {resp.length > 0 && (
+            <div className="mt-s2 flex flex-wrap gap-s1.5">
+              {resp.map((r, i) => (
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-s1.5 rounded-full bg-superficie-3 py-s0.5 pl-s0.5 pr-s2 text-xs font-medium text-texto-2"
+                >
+                  <Avatar nome={r} />
+                  {formatNome(r)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  )
+}
+
+function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-s1">
+      <dt>{rotulo}:</dt>
+      <dd className="m-0 tabular-nums text-texto-2">{children}</dd>
     </div>
   )
 }
