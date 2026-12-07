@@ -154,6 +154,12 @@ describe('lerValorDoRotuloTolerante — só para exibição', () => {
     ['R$ 615.758,06 − R$ 184.727,41 (30%) = R$ 431.030,65 (data-base 28/02/2023)', 43_103_065],
     ['R$ 115.737,67 = R$ 129.161,82 (ofício requisitório) − R$ 13.424,15 (contribuição previdenciária)', 11_573_767],
     ['R$ 349.262,68 (data-base 01/03/2026) = R$ 498.946,69 (valor da requisição) − R$ 149.684,01 (30%)', 34_926_268],
+    // Auditoria de 07/12/2026: o primeiro valor com comentário vem antes da conta;
+    // só o primeiro dito "bruto" cede ao resultado da conta.
+    ['R$ 508.086,40 (data-base 06/07/2026). R$ 666.611,44 − R$ 31.503,44 de PSS = R$ 635.108,00, dos quais 20% ao escritório', 50_808_640],
+    ['R$ 136.054,11 (bruto, data-base 06/12/2024). Divisão: R$ 136.054,11 − R$ 40.816,23 (honorários de 30%) = R$ 95.237,88 da credora', 9_523_788],
+    ['R$ 821.686,18 (bruto, data-base 11/07/2022; 20,00% exatos de R$ 4.108.430,90)', 82_168_618],
+    ['R$ 77.999,61. Conta: R$ 103.999,48 (bruto) − R$ 25.999,87 (25%) = R$ 77.999,61.', 7_799_961],
     // O que continua de fora: faixa, conta sem resultado, "bruto" e texto antes do valor.
     ['R$ 800.000,00 a R$ 820.000,00', null],
     ['R$ 800.000,00 ou R$ 820.000,00', null],

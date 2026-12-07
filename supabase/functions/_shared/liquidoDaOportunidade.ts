@@ -144,9 +144,17 @@ const RE_COMENTARIO_DEPOIS = /^\s*(?:$|[(.;,·—–]|-\s*(?!R\$|\d)|em \d)/i
  *   "R$ 800.000,00 a R$ 820.000,00"                                          → nada
  *
  * A ordem: a leitura rígida; o primeiro valor quando ele é seguido de "=" (o que
- * vem depois é a decomposição dele); o resultado da última conta ("= R$ …"),
- * quando nada mais é somado ou subtraído depois; o primeiro valor, quando o resto
- * é comentário (`RE_COMENTARIO_DEPOIS`). O que sobrar fica de fora.
+ * vem depois é a decomposição dele); o primeiro valor, quando o resto é
+ * comentário (`RE_COMENTARIO_DEPOIS`) e ele não vem dito "bruto"; o resultado da
+ * última conta ("= R$ …"), quando nada mais é somado ou subtraído depois; e, por
+ * último, o primeiro valor dito "bruto" — é o que a pessoa escreveu no rótulo do
+ * líquido. O que sobrar fica de fora.
+ *
+ * O PRIMEIRO VALOR VEM ANTES DA CONTA (auditoria de 07/12/2026): "R$ 508.086,40
+ * (data-base …). R$ 666.611,44 − R$ 31.503,44 de PSS = R$ 635.108,00, dos quais
+ * 20% ao escritório" é 508.086,40 — a conta depois é a explicação. Só quando o
+ * primeiro vem dito bruto ("R$ 136.054,11 (bruto …). … = R$ 95.237,88") vale o
+ * resultado da conta.
  *
  * NÃO É A BASE DO SPREAD: a janela da cotação segue com a leitura rígida, que
  * deixa o campo vazio para a pessoa digitar em vez de adivinhar.
@@ -167,6 +175,10 @@ export function lerValorDoRotuloTolerante(texto: unknown): number | null {
 
   if (primeiro && /^\s*=/.test(depoisDoPrimeiro)) return lerPrimeiro()
 
+  const primeiroComComentario = !!primeiro && RE_COMENTARIO_DEPOIS.test(depoisDoPrimeiro)
+  const primeiroDitoBruto = /^\s*[(,—–-]?\s*\(?\s*bruto\b/i.test(depoisDoPrimeiro)
+  if (primeiroComComentario && !primeiroDitoBruto) return lerPrimeiro()
+
   const contas = [...s.matchAll(RE_RESULTADO_DA_CONTA)]
   const ultima = contas[contas.length - 1]
   if (ultima) {
@@ -178,7 +190,8 @@ export function lerValorDoRotuloTolerante(texto: unknown): number | null {
     }
   }
 
-  if (primeiro && RE_COMENTARIO_DEPOIS.test(depoisDoPrimeiro)) return lerPrimeiro()
+  // O primeiro dito bruto, sem conta que o resolva: é o que está no rótulo.
+  if (primeiroComComentario) return lerPrimeiro()
   return null
 }
 
