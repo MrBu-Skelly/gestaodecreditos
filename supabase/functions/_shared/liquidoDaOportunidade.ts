@@ -116,6 +116,77 @@ export function lerValorDoRotulo(texto: unknown): number | null {
   return c !== null && c > 0 ? c : null
 }
 
+/** Um valor em reais com centavos: "1.234.567,89" ou "5.901,09" ou "901,09". */
+const DINHEIRO = String.raw`(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3},\d{2})`
+/** O valor no começo do texto, com o "R$" (às vezes repetido: "R$ R$ 5.901,09"). */
+const RE_DINHEIRO_NO_COMECO = new RegExp(String.raw`^(?:R\$\s*)*` + DINHEIRO, 'i')
+/** "= R$ 82.456,14": o resultado de uma conta escrita na linha. */
+const RE_RESULTADO_DA_CONTA = new RegExp(String.raw`=\s*(?:R\$\s*)*` + DINHEIRO, 'gi')
+/** Depois do resultado, OUTRA CONTA com dinheiro ("− R$ 13.424,15", "+ 23.924,08"). */
+const RE_MAIS_CONTA = /[−–+×*-]\s*(?:R\$\s*)?\d/
+/**
+ * O QUE PODE VIR DEPOIS DO PRIMEIRO VALOR para ele ser o valor da linha: nada, um
+ * parêntese, a pontuação de fim de frase, um travessão ou "em 04/09/2026". Não
+ * vale "a R$ …"/"ou R$ …" (faixa), "− R$ …"/"+ …" (conta) nem "bruto" (outro número).
+ */
+const RE_COMENTARIO_DEPOIS = /^\s*(?:$|[(.;,·—–]|-\s*(?!R\$|\d)|em \d)/i
+
+/**
+ * A LEITURA TOLERANTE do dinheiro depois do rótulo, SÓ PARA EXIBIÇÃO (a linha
+ * resumida da Análise de crédito). Medido em 07/12/2026: de 218 cards com nota de
+ * oportunidade, 139 escrevem a linha com mais de um valor — o líquido e a conta
+ * que o explica — e a leitura rígida (`lerValorDoRotulo`) devolve nada para eles:
+ *
+ *   "R$ 320.602,18 (bruto R$ 353.289,73 − previdenciário R$ 32.687,55)"  → 320.602,18
+ *   "R$ 29.505,46. R$ 5.901,09 (20% Honorários) e R$ 23.604,37 principal"  → 29.505,46
+ *   "R$ 103.070,18 − 20% (R$ 20.614,04) = R$ 82.456,14"                    → 82.456,14
+ *   "R$ 115.737,67 = R$ 129.161,82 (ofício) − R$ 13.424,15 (previdência)"  → 115.737,67
+ *   "R$ 800.000,00 a R$ 820.000,00"                                          → nada
+ *
+ * A ordem: a leitura rígida; o primeiro valor quando ele é seguido de "=" (o que
+ * vem depois é a decomposição dele); o resultado da última conta ("= R$ …"),
+ * quando nada mais é somado ou subtraído depois; o primeiro valor, quando o resto
+ * é comentário (`RE_COMENTARIO_DEPOIS`). O que sobrar fica de fora.
+ *
+ * NÃO É A BASE DO SPREAD: a janela da cotação segue com a leitura rígida, que
+ * deixa o campo vazio para a pessoa digitar em vez de adivinhar.
+ */
+export function lerValorDoRotuloTolerante(texto: unknown): number | null {
+  const rigida = lerValorDoRotulo(texto)
+  if (rigida !== null) return rigida
+  const s = String(texto ?? '')
+    .replace(/\*+/g, ' ')
+    .replace(/[\s  ]+/g, ' ')
+    .trim()
+  const primeiro = s.match(RE_DINHEIRO_NO_COMECO)
+  const depoisDoPrimeiro = primeiro ? s.slice(primeiro[0].length) : ''
+  const lerPrimeiro = () => {
+    const c = primeiro ? lerReais(primeiro[1]) : null
+    return c !== null && c > 0 ? c : null
+  }
+
+  if (primeiro && /^\s*=/.test(depoisDoPrimeiro)) return lerPrimeiro()
+
+  const contas = [...s.matchAll(RE_RESULTADO_DA_CONTA)]
+  const ultima = contas[contas.length - 1]
+  if (ultima) {
+    // Os parênteses depois do resultado são comentário ("(data-base …, 25%)").
+    const resto = s.slice((ultima.index ?? 0) + ultima[0].length).replace(/\([^)]*\)/g, '')
+    if (!RE_MAIS_CONTA.test(resto)) {
+      const c = lerReais(ultima[1])
+      if (c !== null && c > 0) return c
+    }
+  }
+
+  if (primeiro && RE_COMENTARIO_DEPOIS.test(depoisDoPrimeiro)) return lerPrimeiro()
+  return null
+}
+
+/** Como ler o dinheiro: a leitura rígida (padrão, a da cotação) ou a tolerante (a da exibição). */
+export interface OpcoesDaLeitura {
+  tolerante?: boolean
+}
+
 /**
  * O VALOR DE UMA NOTA, se ela for uma nota de oportunidade e trouxer um dos
  * rótulos: "Valor líquido validado:", senão "Valor líquido:", senão "Valor:".
@@ -123,7 +194,9 @@ export function lerValorDoRotulo(texto: unknown): number | null {
  */
 export function liquidoDaNota(
   texto: unknown,
+  opcoes: OpcoesDaLeitura = {},
 ): { centavos: number; rotulo: RotuloDoLiquido; trecho: string } | null {
+  const ler = opcoes.tolerante ? lerValorDoRotuloTolerante : lerValorDoRotulo
   const linhas = String(texto ?? '').split(/\r?\n/)
   const limpas = linhas.map((l) => semPrefixo(normalizar(l)))
   if (!limpas.some((l) => RE_CABECALHO.test(l))) return null
@@ -137,7 +210,7 @@ export function liquidoDaNota(
     // a leitura do dinheiro é a de `lerReais`, que faz a própria limpeza.
     const original = linhas[i]
     const depois = original.slice(original.indexOf(':') + 1)
-    const centavos = lerValorDoRotulo(depois)
+    const centavos = ler(depois)
     if (centavos === null) return
     achados.push({ centavos, rotulo, trecho: original.trim().slice(0, 160) })
   })
@@ -164,9 +237,11 @@ export function dataDaNotaBr(iso: unknown): string {
  * O VALOR LÍQUIDO VALIDADO DO CARD: entre as notas de oportunidade que trazem
  * o valor, a MAIS NOVA (a casa revalidou o crédito). Nota sem data conta como a
  * mais antiga; no empate, vale a que vem depois na lista. Null sem nenhuma.
+ * Com `{ tolerante: true }`, a leitura da exibição (`lerValorDoRotuloTolerante`).
  */
 export function liquidoValidadoDasNotas(
   notas: readonly NotaComTexto[] | null | undefined,
+  opcoes: OpcoesDaLeitura = {},
 ): LiquidoDaNota | null {
   const tempo = (n: NotaComTexto) => {
     const t = Date.parse(String(n.criado_em ?? ''))
@@ -174,7 +249,7 @@ export function liquidoValidadoDasNotas(
   }
   let melhor: { nota: NotaComTexto; achado: NonNullable<ReturnType<typeof liquidoDaNota>> } | null = null
   for (const nota of notas ?? []) {
-    const achado = liquidoDaNota(nota?.texto)
+    const achado = liquidoDaNota(nota?.texto, opcoes)
     if (!achado) continue
     if (!melhor || tempo(nota) >= tempo(melhor.nota)) melhor = { nota, achado }
   }

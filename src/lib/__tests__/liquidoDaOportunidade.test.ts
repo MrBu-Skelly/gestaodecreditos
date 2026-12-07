@@ -8,6 +8,7 @@ import {
   liquidoDaNota,
   liquidoValidadoDasNotas,
   lerValorDoRotulo,
+  lerValorDoRotuloTolerante,
   origemDoLiquido,
 } from '../../../supabase/functions/_shared/liquidoDaOportunidade.ts'
 import { resumoDaOportunidade } from '../../../supabase/functions/_shared/anotacaoKommo.ts'
@@ -137,5 +138,40 @@ describe('liquidoValidadoDasNotas — entre as notas do card', () => {
     expect(liquidoValidadoDasNotas(null)).toBeNull()
     expect(liquidoValidadoDasNotas([])).toBeNull()
     expect(liquidoValidadoDasNotas([nota('VALOR CEDIDO: R$ 800.000,00'), { texto: null }])).toBeNull()
+  })
+})
+
+// A LEITURA DA EXIBIÇÃO (07/12/2026): as linhas reais das notas, com a conta junto
+// do líquido. A da cotação segue rígida — o mesmo texto dá null nela.
+describe('lerValorDoRotuloTolerante — só para exibição', () => {
+  const casos: [string, number | null][] = [
+    ['R$ 320.602,18 (bruto R$ 353.289,73 − previdenciário R$ 32.687,55, data-base 31/12/2021)', 32_060_218],
+    ['R$ R$ 5.901,09 (20% × R$ 29.505,46). Pelo percentual da petição da mov. 58 (20%).', 590_109],
+    ['R$ 29.505,46. R$ 5.901,09 (20% Honorários) e R$ 23.604,37 crédito principal.', 2_950_546],
+    ['R$ 1.017.052,57 em 04/09/2026, sendo R$ 865.007,83 pertencente à sociedade', 101_705_257],
+    ['R$ 285.025,41 - data-base 18/07/2024 (Bruto de R$ 402.496,23 − INSS R$ 17.641,27)', 28_502_541],
+    ['R$ 103.070,18 − 20% (R$ 20.614,04) = R$ 82.456,14', 8_245_614],
+    ['R$ 615.758,06 − R$ 184.727,41 (30%) = R$ 431.030,65 (data-base 28/02/2023)', 43_103_065],
+    ['R$ 115.737,67 = R$ 129.161,82 (ofício requisitório) − R$ 13.424,15 (contribuição previdenciária)', 11_573_767],
+    ['R$ 349.262,68 (data-base 01/03/2026) = R$ 498.946,69 (valor da requisição) − R$ 149.684,01 (30%)', 34_926_268],
+    // O que continua de fora: faixa, conta sem resultado, "bruto" e texto antes do valor.
+    ['R$ 800.000,00 a R$ 820.000,00', null],
+    ['R$ 800.000,00 ou R$ 820.000,00', null],
+    ['R$ 220.315,05 bruto, data-base 05/06/2025. Desse valor saem R$ 23.775,57', null],
+    ['Bruto de R$ 195.896,29 (base 10/2025); R$ 137.127,40 se o destaque de 30% for confirmado', null],
+  ]
+  it.each(casos)('%s', (texto, esperado) => {
+    expect(lerValorDoRotuloTolerante(texto)).toBe(esperado)
+  })
+
+  it('o que a rígida lê, a tolerante lê igual', () => {
+    expect(lerValorDoRotuloTolerante('R$ 800.000,00 (conferido em 02/10)')).toBe(lerValorDoRotulo('R$ 800.000,00 (conferido em 02/10)'))
+    expect(lerValorDoRotuloTolerante('800 mil')).toBe(80_000_000)
+  })
+
+  it('a base do spread continua rígida; a exibição pede a tolerante', () => {
+    const notas = [nota('Oportunidade Credijuris\nValor líquido validado: R$ 29.505,46. R$ 5.901,09 (20%) e R$ 23.604,37.')]
+    expect(liquidoValidadoDasNotas(notas)).toBeNull()
+    expect(liquidoValidadoDasNotas(notas, { tolerante: true })?.centavos).toBe(2_950_546)
   })
 })

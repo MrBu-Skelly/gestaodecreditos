@@ -169,20 +169,25 @@ const RE_BASE_DA_COTACAO = /valor l[ií]quido validado de (R\$\s*[\d.]+,\d{2})/i
 /**
  * O VALOR DO CRÉDITO NA LINHA, da fonte mais confiável que o card tiver:
  *
- * 1. o VALOR LÍQUIDO VALIDADO da nota de oportunidade — o mesmo que a janela
- *    da cotação usa como base do spread (`liquidoValidadoDasNotas`);
+ * 1. o VALOR LÍQUIDO VALIDADO da nota de oportunidade — a mesma nota que a
+ *    janela da cotação usa como base do spread (`liquidoValidadoDasNotas`), mas
+ *    com a leitura TOLERANTE (07/12/2026): a maioria das notas escreve o líquido
+ *    junto da conta que o explica ("R$ 320.602,18 (bruto R$ … − …)"), e a
+ *    leitura rígida da cotação deixava essas linhas com "—";
  * 2. a base da última cotação com spread, que a plataforma escreve na
  *    anotação da etiqueta ("sobre o valor líquido validado de R$ …");
  * 3. o "Valor negociado (triagem)" do Kommo, que o comercial preenche antes da
  *    análise — outro número, e a dica diz isso.
  */
 export function valorDoCard(card: CardComNotas): ValorDoCard | null {
-  const liquido = liquidoValidadoDasNotas(card.notas)
+  const liquido = liquidoValidadoDasNotas(card.notas, { tolerante: true })
   if (liquido) {
     return {
       reais: liquido.centavos / 100,
       fonte: 'oportunidade',
-      origem: `Valor líquido validado, da nota de oportunidade${liquido.data ? ` de ${liquido.data}` : ''}`,
+      // A LINHA DA NOTA NA DICA: quando ela tem a conta junto, a pessoa confere
+      // de onde o número saiu sem abrir o card.
+      origem: `Valor líquido validado, da nota de oportunidade${liquido.data ? ` de ${liquido.data}` : ''}\n${liquido.trecho}`,
     }
   }
   for (const n of maisNovasPrimeiro(card.notas)) {

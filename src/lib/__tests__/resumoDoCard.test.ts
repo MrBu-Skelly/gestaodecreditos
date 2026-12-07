@@ -130,6 +130,30 @@ describe('valorDoCard', () => {
   it('sem nada: null', () => {
     expect(valorDoCard({ raw: null, notas: [nota('Ligar amanhã.')] })).toBeNull()
   })
+  // 07/12/2026: a maioria das notas escreve o líquido junto da conta, e a linha
+  // ficava com "—" mesmo com a nota de oportunidade no card.
+  it('a nota com a conta junto do líquido: lê o líquido, e a dica traz a linha', () => {
+    const v = valorDoCard({
+      raw: null,
+      notas: [
+        nota(
+          'APROVADO\nOportunidade Credijuris — Precatório · TJGO / GO\nEnte devedor: Município de Caldas Novas\nValor líquido validado: R$ 29.505,46. R$ 5.901,09 (20% Honorários) e R$ 23.604,37 crédito principal.',
+        ),
+      ],
+    })
+    expect(v).toMatchObject({ reais: 29505.46, fonte: 'oportunidade' })
+    expect(v?.origem).toContain('R$ 29.505,46. R$ 5.901,09')
+  })
+  it('a nota mais nova vale, mesmo quando só a leitura tolerante a lê', () => {
+    const v = valorDoCard({
+      raw: null,
+      notas: [
+        nota('Oportunidade Credijuris\nValor líquido validado: R$ 5.901,09', '2026-12-02T22:00:00Z'),
+        nota('Oportunidade Credijuris\nValor líquido validado: R$ 29.505,46. R$ 5.901,09 (20%) e R$ 23.604,37.', '2026-12-03T18:00:00Z'),
+      ],
+    })
+    expect(v?.reais).toBe(29505.46)
+  })
 })
 
 describe('devedorDoCard', () => {
