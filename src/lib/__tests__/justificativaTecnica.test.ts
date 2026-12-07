@@ -146,7 +146,7 @@ describe('valoresDoCard — o que a plataforma sabe do crédito', () => {
     expect(v.data_hoje).toBe('05/10/2026')
   })
 
-  it('proposta em SPREAD com percentual, sem nota de oportunidade: "sobre o valor líquido validado", sem valor (e nunca "sobre R$ final + comissão")', () => {
+  it('proposta em SPREAD cuja comissão é o percentual sobre a proposta: a exceção (07/12/2026), dita com o valor da proposta', () => {
     const card: CardDaJustificativa = {
       pipeline_id: FUNIL_PRECATORIO_EXTERNO,
       nome: 'Credijuris - ACME COMERCIO LTDA - 0001234-56.2020.8.26.0053 - principal - 30%',
@@ -163,11 +163,11 @@ describe('valoresDoCard — o que a plataforma sabe do crédito', () => {
     const v = valoresDoCard(card, { agora: new Date(AGORA) })
     expect(v.fundo_escolhido).toBe('BTG')
     expect(v.valor_proposta).toBe('R$ 807.500,00')
-    expect(v.comissao).toBe('R$ 42.500,00 (spread de 5% sobre o valor líquido validado)')
+    expect(v.comissao).toBe('R$ 42.500,00 (spread de 5% sobre o valor da proposta de R$ 850.000,00, por exceção)')
     expect(v.cotacoes_recebidas).toBe(
       [
         '  - PJus: R$ 820.000,00 / R$ 30.000,00',
-        '  - BTG: proposta final R$ 807.500,00, comissão R$ 42.500,00 (spread de 5% sobre o valor líquido validado)',
+        '  - BTG: proposta final R$ 807.500,00, comissão R$ 42.500,00 (spread de 5% sobre o valor da proposta de R$ 850.000,00, por exceção)',
         '  - PX Ativos: R$ 800.000,00 / Spread',
       ].join('\n'),
     )
@@ -219,6 +219,20 @@ describe('valoresDoCard — o que a plataforma sabe do crédito', () => {
     expect(v.comissao).toBe('R$ 40.000,00 (spread de 5% sobre o valor líquido validado)')
     // O líquido achado continua no {{card}}: é dado do crédito.
     expect(v.valor_liquido_validado).toBe('R$ 700.000,00 (da nota de oportunidade de 03/10/2026)')
+  })
+
+  it('A EXCEÇÃO com a nota de oportunidade (Domus 15%, 07/12/2026): sobre a proposta, e não sobre o líquido da nota', () => {
+    const card: CardDaJustificativa = {
+      pipeline_id: FUNIL_PRECATORIO_EXTERNO,
+      nome: 'Credijuris - ACME COMERCIO LTDA - 0001234-56.2020.8.26.0053',
+      notas: [
+        notaDeGente('Oportunidade Credijuris\nValor líquido validado: R$ 774.500,00', '2026-10-03T14:00:00Z'),
+        notaDeGente('Seguir com a proposta da Domus.', '2026-11-12T10:00:00Z'),
+      ],
+      raw: { custom_fields_values: [{ field_id: 1, field_name: 'Domus', values: [{ value: 'R$ 210.022,57 / R$ 37.062,81 (Spread de 15%)' }] }] },
+    }
+    const v = valoresDoCard(card, { agora: new Date(AGORA) })
+    expect(v.comissao).toBe('R$ 37.062,81 (spread de 15% sobre o valor da proposta de R$ 247.085,38, por exceção)')
   })
 
   it('sem nota de oportunidade, o {{card}} não tem a linha do líquido (nem "(não informado)")', () => {

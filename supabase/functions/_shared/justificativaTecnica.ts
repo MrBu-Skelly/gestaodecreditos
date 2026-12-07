@@ -20,6 +20,7 @@ import {
   cotacoesDoCard,
   formatarPercentual,
   formatarReais,
+  spreadGravadoSobreAProposta,
   type CotacaoLida,
   type ValorDeCampo,
 } from './cotacaoDoFundo.ts'
@@ -482,6 +483,13 @@ function textoDaComissao(c: CotacaoLida | null, liquido: LiquidoDaNota | null = 
       liquido !== null &&
       k.percentualCentesimos !== undefined &&
       calcularSpread(c.proposta + k.centavos, k.percentualCentesimos, liquido.centavos).comissaoCentavos === k.centavos
+    // A EXCEÇÃO (07/12/2026): o spread sobre o valor da proposta, quando o deságio
+    // fica alto demais. A conta diz qual foi — o percentual sobre a proposta dá a
+    // comissão gravada, e o líquido não.
+    if (!fecha && spreadGravadoSobreAProposta(c, liquido?.centavos ?? null)) {
+      const proposta = formatarReais(c.proposta + k.centavos)
+      return `${formatarReais(k.centavos)} (spread${pct ? ` de ${pct}` : ''} sobre o valor da proposta de ${proposta}, por exceção)`
+    }
     const sobre = fecha ? `o valor líquido validado de ${formatarReais(liquido.centavos)}` : 'o valor líquido validado'
     return `${formatarReais(k.centavos)} (spread${pct ? ` de ${pct}` : ''} sobre ${sobre})`
   }

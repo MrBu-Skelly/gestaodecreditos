@@ -213,14 +213,31 @@ export function calcularSpread(
  *   - SPREAD: a casa desconta a comissão do valor da proposta, a um percentual
  *     (`percentualCentesimos`: 5% = 500) sobre o VALOR LÍQUIDO VALIDADO
  *     (`baseCentavos`, 06/10/2026).
- *     SEM a base é o spread da tela de 05/10/2026: o percentual sobre o valor
- *     da proposta. SEM o percentual é o da tela anterior a ela, que grava
+ *     SEM a base, o percentual vai sobre o valor da proposta: é a EXCEÇÃO
+ *     escolhida na janela (`BaseDoSpread`, 07/12/2026) e era também o spread
+ *     da tela de 05/10/2026. SEM o percentual é o da tela anterior a ela, que grava
  *     "R$ X / Spread". As duas são abas abertas antes do deploy, e o servidor
  *     ainda as aceita.
  */
 export type Comissao =
   | { modalidade: 'limitada'; centavos: number }
   | { modalidade: 'spread'; percentualCentesimos?: number; baseCentavos?: number }
+
+/**
+ * SOBRE O QUE O PERCENTUAL DO SPREAD INCIDE (regra do dono, 07/12/2026):
+ *   - 'liquido': a REGRA — o valor líquido validado (o valor de face);
+ *   - 'proposta': a EXCEÇÃO — quando o deságio fica alto demais e o spread sobre
+ *     o líquido tornaria a proposta inviável, o percentual vai sobre o valor da
+ *     proposta.
+ * Na cotação, a exceção é o spread SEM `baseCentavos`: a conta e o registro
+ * ("…, sobre o valor da proposta de R$ …") já eram os da tela de 05/10/2026, e
+ * o servidor os aceita como estão.
+ *
+ * Antes desta escolha existir, o time digitava a proposta no campo do líquido
+ * (14 das 15 cotações da Domus, de 06/11 a 03/12/2026), e o registro dizia
+ * "sobre o valor líquido validado" de um número que era a proposta.
+ */
+export type BaseDoSpread = 'liquido' | 'proposta'
 
 /**
  * A COTAÇÃO COMO A PESSOA A DIGITOU: no spread, `propostaCentavos` é o valor
@@ -280,7 +297,9 @@ export function resumoDoSpread(c: Cotacao): { comissao: string; final: string } 
   const s = spreadDaCotacao(c)
   if (!s) return null
   const pct = `${formatarPercentual(s.percentualCentesimos)}%`
-  const sobre = s.sobreLiquido ? `${pct} sobre o líquido de ${formatarReais(s.baseCentavos)}` : pct
+  const sobre = s.sobreLiquido
+    ? `${pct} sobre o líquido de ${formatarReais(s.baseCentavos)}`
+    : `${pct} sobre a proposta de ${formatarReais(s.baseCentavos)}`
   return {
     comissao: `Comissão (${sobre}): ${formatarReais(s.comissaoCentavos)}`,
     final: `Proposta final: ${formatarReais(s.finalCentavos)}`,
@@ -452,6 +471,24 @@ export function valorDigitadoDaCotacao(l: CotacaoLida | null): number | null {
     return l.proposta + l.comissao.centavos
   }
   return l.proposta
+}
+
+/**
+ * O SPREAD GRAVADO FOI SOBRE A PROPOSTA? O texto do campo não diz a base, mas a
+ * conta diz: o percentual sobre a proposta (final + comissão) dá exatamente a
+ * comissão gravada. Com o `liquido` da nota, a conta tem de NÃO fechar com ele
+ * — quando o líquido e a proposta dão a mesma comissão, vale a regra.
+ * Reabrindo a janela, é o que volta selecionado em "Spread sobre".
+ */
+export function spreadGravadoSobreAProposta(l: CotacaoLida | null, liquidoCentavos: number | null = null): boolean {
+  const k = l?.comissao
+  if (!l || l.proposta === null || k?.modalidade !== 'spread') return false
+  if (k.percentualCentesimos === undefined || k.centavos === undefined) return false
+  const digitado = l.proposta + k.centavos
+  const fechaNaProposta = calcularSpread(digitado, k.percentualCentesimos).comissaoCentavos === k.centavos
+  if (!fechaNaProposta) return false
+  if (liquidoCentavos === null) return true
+  return calcularSpread(digitado, k.percentualCentesimos, liquidoCentavos).comissaoCentavos !== k.centavos
 }
 
 /**

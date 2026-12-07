@@ -7,6 +7,7 @@ import { CaixaDeAviso } from '@/components/analise/Pecas'
 import { onlyDigits } from '@/lib/format'
 import { perguntarDescarte } from '@/lib/descarte'
 import {
+  type BaseDoSpread,
   type Comissao,
   type Cotacao,
   type CotacaoLida,
@@ -18,6 +19,7 @@ import {
   lerReais,
   NOME_DO_GRUPO_DAS_COTACOES,
   resumoDoSpread,
+  spreadGravadoSobreAProposta,
   textoDaCotacao,
   validarCotacao,
 } from '../../supabase/functions/_shared/cotacaoDoFundo.ts'
@@ -194,25 +196,34 @@ export function useCotacaoEmEdicao(
   fundo?: string,
 ) {
   const { modalidades, foraDoFundo, ...doCampo } = inicioDaCotacao(atual, fundo)
-  const inicial = { ...doCampo, base: liquido?.centavos ?? null }
+  // A EXCEÇÃO VOLTA SELECIONADA ao recotar um spread gravado sobre a proposta.
+  const sobreInicial: BaseDoSpread = spreadGravadoSobreAProposta(atual, liquido?.centavos ?? null)
+    ? 'proposta'
+    : 'liquido'
+  const inicial = { ...doCampo, base: liquido?.centavos ?? null, sobre: sobreInicial }
   const [proposta, setProposta] = useState<number | null>(inicial.proposta)
   const [modalidade, setModalidade] = useState<Modalidade>(inicial.modalidade)
   const [comissao, setComissao] = useState<number | null>(inicial.comissao)
   const [percentual, setPercentual] = useState<string>(inicial.percentual)
   const [base, setBase] = useState<number | null>(inicial.base)
+  const [sobre, setSobre] = useState<BaseDoSpread>(inicial.sobre)
   const [colagem, setColagem] = useState<{ campo: CampoDaCotacao; texto: string; erro?: string } | null>(null)
 
   const sujo =
     proposta !== inicial.proposta ||
     modalidade !== inicial.modalidade ||
     (modalidade === 'limitada' && comissao !== inicial.comissao) ||
-    (modalidade === 'spread' && (percentual !== inicial.percentual || base !== inicial.base))
+    (modalidade === 'spread' &&
+      (percentual !== inicial.percentual ||
+        sobre !== inicial.sobre ||
+        (sobre === 'liquido' && base !== inicial.base)))
 
   const pct = lerPercentual(percentual)
   const faltaProposta = !proposta
   const faltaComissao = modalidade === 'limitada' && !comissao
   const faltaPercentual = modalidade === 'spread' && !pct.ok && pct.motivo === 'vazio'
-  const faltaBase = modalidade === 'spread' && !base
+  // SOBRE A PROPOSTA não há base a digitar: o percentual incide no valor da proposta.
+  const faltaBase = modalidade === 'spread' && sobre === 'liquido' && !base
   /** O percentual digitado e inválido (fora de 0–100, casas a mais), com o motivo. */
   const erroDoPercentual =
     modalidade === 'spread' && !pct.ok && pct.motivo !== 'vazio' ? { motivo: pct.motivo, erro: pct.erro } : null
@@ -230,11 +241,13 @@ export function useCotacaoEmEdicao(
             ? {
                 modalidade: 'spread',
                 percentualCentesimos: pct.ok ? pct.centesimos : undefined,
-                baseCentavos: base,
+                // A EXCEÇÃO vai SEM base: o servidor faz a conta sobre a proposta e
+                // registra "sobre o valor da proposta de R$ …".
+                ...(sobre === 'liquido' ? { baseCentavos: base } : {}),
               }
             : { modalidade: 'limitada', centavos: comissao },
       },
-      { exigirPercentualNoSpread: true, exigirBaseNoSpread: true, fundo },
+      { exigirPercentualNoSpread: true, exigirBaseNoSpread: sobre === 'liquido', fundo },
     )
     if (v.ok) cotacao = v.cotacao
     else erroDaConta = v.erro
@@ -257,6 +270,8 @@ export function useCotacaoEmEdicao(
     setPercentual,
     base,
     setBase,
+    sobre,
+    setSobre,
     liquido,
     colagem,
     setColagem,
@@ -349,6 +364,8 @@ export function CamposDaCotacao({
     setPercentual,
     base,
     setBase,
+    sobre,
+    setSobre,
     liquido,
     colagem,
     setColagem,
@@ -490,7 +507,29 @@ export function CamposDaCotacao({
             // estreito, a base com o espaço do valor) e um embaixo do outro no
             // celular. A explicação da conta vem uma vez só, embaixo dos dois.
             <div className="space-y-s2 pt-s2">
-              <div className="grid gap-s4 sm:grid-cols-[136px_minmax(0,1fr)]">
+              {/* SOBRE O QUE O SPREAD INCIDE (07/12/2026): a regra é o líquido
+                  validado; a proposta é a exceção, para quando o deságio fica
+                  alto demais e o spread sobre o líquido inviabiliza a proposta. */}
+              <div className="space-y-s1">
+                <p className="text-sm font-medium text-texto-2">Spread sobre</p>
+                <Segmented
+                  ariaLabel="Sobre o que o spread incide"
+                  value={sobre}
+                  onChange={(k) => {
+                    setColagem(null)
+                    setSobre(k as BaseDoSpread)
+                  }}
+                  items={[
+                    { key: 'liquido', label: 'Valor líquido validado' },
+                    { key: 'proposta', label: 'Valor da proposta (exceção)' },
+                  ]}
+                />
+              </div>
+              <div
+                className={
+                  sobre === 'liquido' ? 'grid gap-s4 sm:grid-cols-[136px_minmax(0,1fr)]' : 'grid gap-s4 sm:grid-cols-[136px]'
+                }
+              >
                 <Field label="Percentual" required error={avisoDoPercentual ?? undefined}>
                   <CampoPercentual
                     rotulo="Percentual do spread"
@@ -503,21 +542,24 @@ export function CamposDaCotacao({
                     onEnter={onEnter}
                   />
                 </Field>
-                <Field label="Valor líquido validado" required hint={origemDaBase} error={avisoDaBase ?? undefined}>
-                  <CampoReais
-                    valor={base}
-                    onMudar={(c) => {
-                      setColagem(null)
-                      setBase(c)
-                    }}
-                    onColagemRecusada={(texto) => setColagem({ campo: 'base', texto })}
-                    onEnter={onEnter}
-                  />
-                </Field>
+                {sobre === 'liquido' && (
+                  <Field label="Valor líquido validado" required hint={origemDaBase} error={avisoDaBase ?? undefined}>
+                    <CampoReais
+                      valor={base}
+                      onMudar={(c) => {
+                        setColagem(null)
+                        setBase(c)
+                      }}
+                      onColagemRecusada={(texto) => setColagem({ campo: 'base', texto })}
+                      onEnter={onEnter}
+                    />
+                  </Field>
+                )}
               </div>
               <p className="text-xs text-texto-3">
-                A comissão é o percentual sobre o valor líquido validado. A Credijuris a desconta do valor da proposta;
-                o que sobra é a proposta final.
+                {sobre === 'liquido'
+                  ? 'A comissão é o percentual sobre o valor líquido validado. A Credijuris a desconta do valor da proposta; o que sobra é a proposta final.'
+                  : 'Exceção, para quando o deságio fica alto demais: a comissão é o percentual sobre o valor da proposta. A Credijuris a desconta da proposta; o que sobra é a proposta final. O registro no card diz que foi sobre a proposta.'}
               </p>
             </div>
           )}

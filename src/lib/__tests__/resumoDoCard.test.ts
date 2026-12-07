@@ -122,6 +122,15 @@ describe('valorDoCard', () => {
     })
     expect(v).toMatchObject({ reais: 149719.88, fonte: 'cotacao' })
   })
+  it('a cotação antiga que pôs a proposta no campo do líquido não vira o valor do card (07/12/2026)', () => {
+    const v = valorDoCard({
+      raw: { custom_fields_values: [{ field_name: 'Valor negociado (triagem)', values: [{ value: '1000' }] }] },
+      notas: [
+        nota('Cotação Domus alterada por admin: R$ 210.022,57 / R$ 37.062,81 (Spread de 15%), sobre o valor líquido validado de R$ 247.085,38.'),
+      ],
+    })
+    expect(v).toMatchObject({ reais: 1000, fonte: 'triagem' })
+  })
   it('por último, a triagem do Kommo, dita como triagem', () => {
     const v = valorDoCard({ raw: { custom_fields_values: [{ field_name: 'Valor negociado (triagem)', values: [{ value: '1000' }] }] }, notas: [] })
     expect(v).toMatchObject({ reais: 1000, fonte: 'triagem' })

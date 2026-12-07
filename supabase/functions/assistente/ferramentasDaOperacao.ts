@@ -977,7 +977,8 @@ async function fichaDoCard(svc: ClienteDoBanco, args: Record<string, unknown>): 
     cotacoes_dos_fundos: {
       leitura:
         'Texto do campo "R$ X / R$ Y" = proposta do fundo / comissão da casa. "(Spread de N%)" = a ' +
-        'comissão é N% sobre o valor líquido validado, e a proposta mostrada já é a final, sem ela.',
+        'comissão é N% sobre o valor líquido validado (a regra) ou, por exceção, sobre o valor da proposta — a nota ' +
+          'de registro da cotação diz qual. A proposta mostrada já é a final, sem a comissão.',
       cotacoes,
       aviso: avisoCotacoes,
     },
