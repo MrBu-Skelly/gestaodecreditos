@@ -434,7 +434,7 @@ export interface Contrato {
 }
 
 // ---------- Configurações / Integrações ----------
-export type ServicoIntegracao = 'advbox' | 'djen' | 'kommo' | 'anthropic' | 'escavador' | 'bullai'
+export type ServicoIntegracao = 'advbox' | 'djen' | 'kommo' | 'anthropic' | 'escavador' | 'bullai' | 'gmail'
 
 export interface Integracao {
   id: UUID

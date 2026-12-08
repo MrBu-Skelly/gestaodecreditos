@@ -13,6 +13,7 @@ export type SecaoId =
   | 'escavador'
   | 'bullai'
   | 'djen'
+  | 'email'
   | 'skills'
   | 'roteiro'
   | 'justificativa'
@@ -32,6 +33,7 @@ export const GRUPOS_DO_MENU: ReadonlyArray<{
       { id: 'escavador', rotulo: 'Escavador' },
       { id: 'bullai', rotulo: 'BullAI' },
       { id: 'djen', rotulo: 'DJEN' },
+      { id: 'email', rotulo: 'E-mail das tarefas' },
     ],
   },
   {

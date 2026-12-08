@@ -36,6 +36,7 @@ import {
 import { SecaoBullai, SecaoEscavador } from './SecoesConsultas'
 import { SecaoJustificativa, SecaoRoteiro, SecaoSkills } from './SecoesAssistente'
 import { SecaoUsuarios } from './SecaoUsuarios'
+import { SecaoEmail } from './SecaoEmail'
 
 /**
  * As seções em que digitar num campo já conta como "alteração não salva". O
@@ -45,7 +46,7 @@ import { SecaoUsuarios } from './SecaoUsuarios'
  * campo na própria seção — os campos dele vivem nas janelas.
  */
 const MARCA_AO_DIGITAR: ReadonlySet<SecaoId> = new Set<SecaoId>([
-  'advbox', 'kommo', 'anthropic', 'escavador', 'bullai', 'djen', 'skills',
+  'advbox', 'kommo', 'anthropic', 'escavador', 'bullai', 'djen', 'email', 'skills',
 ])
 
 /**
@@ -93,6 +94,7 @@ export default function Configuracoes() {
   const anthropic = useIntegracao('anthropic')
   const escavador = useIntegracao('escavador')
   const bullai = useIntegracao('bullai')
+  const gmail = useIntegracao('gmail')
   const escavadorConfigurado = configuradoDe(escavador.data)
   const bullaiConfigurado = configuradoDe(bullai.data)
   const saldo = useSaldoEscavador(escavadorConfigurado)
@@ -123,6 +125,7 @@ export default function Configuracoes() {
     anthropic: pontoDaIntegracao(anthropic.error, configuradoDe(anthropic.data)),
     escavador: pontoDaIntegracao(escavador.error, escavadorConfigurado),
     bullai: pontoDaIntegracao(bullai.error, bullaiConfigurado),
+    email: pontoDaIntegracao(gmail.error, configuradoDe(gmail.data)),
   }
   const extras: Partial<Record<SecaoId, ExtraDoMenu | null>> = {
     escavador: extraDoMenu(
@@ -152,6 +155,7 @@ export default function Configuracoes() {
     escavador: <SecaoEscavador consulta={escavador} saldo={saldo} pendencia={pendencia.escavador} />,
     bullai: <SecaoBullai consulta={bullai} catalogo={catalogo} pendencia={pendencia.bullai} />,
     djen: <SecaoDjen pendencia={pendencia.djen} />,
+    email: <SecaoEmail gmail={gmail} pendencia={pendencia.email} />,
     skills: <SecaoSkills pendencia={pendencia.skills} />,
     roteiro: <SecaoRoteiro pendencia={pendencia.roteiro} />,
     justificativa: <SecaoJustificativa pendencia={pendencia.justificativa} />,
